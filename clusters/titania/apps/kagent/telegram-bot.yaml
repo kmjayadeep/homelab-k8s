@@ -121,6 +121,11 @@ spec:
             # Needs a bot image with HOME_AGENT support; older images ignore it.
             - name: HOME_AGENT
               value: home
+            # GPU switch (plan 0035): /gpu shows what runs on the B60 and switches it through the portal's
+            # in-cluster Service, admitted by the gpu-portal NetworkPolicy. Needs a bot image with /gpu
+            # (docker-images#33); older images ignore it.
+            - name: GPU_PORTAL_URL
+              value: http://gpu-portal.gpu-portal.svc.cluster.local:8080
             - name: MERGE_POLICY_INTERVAL_SECONDS
               value: "1800"
           envFrom:

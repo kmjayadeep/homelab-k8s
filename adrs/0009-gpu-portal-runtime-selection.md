@@ -35,7 +35,7 @@ ADR 0008 switches the single B60 between Ornith and ComfyUI with one PR per swit
 - A cluster rebuild restores the defaults: Ornith at 1, ComfyUI at 0.
 - A Kustomization showing Ready means its manifests applied, not that the model started. Use the portal or the Deployment status for that.
 - `gpu-stats` runs with `hostPID` and `SYS_PTRACE` on the GPU node, because the xe driver's per-process fdinfo is the only in-cluster VRAM source found.
-- The portal authenticates callers only at the Ingress, so a NetworkPolicy admits only the ingress controller. Cilium still admits traffic from the portal's own node, including host-network pods there, and those callers could switch between catalog entries.
+- The portal authenticates callers only at the Ingress, so a NetworkPolicy admits only the ingress controller and, since [plan 0035](../plans/0035-gpu-quick-switch.md), the Telegram bot pod, whose `/gpu` command answers only the operator's chat. Cilium still admits traffic from the portal's own node, including host-network pods there, and those callers could switch between catalog entries.
 - The portal refuses to switch while a Kustomization is suspended, which covers autoresearch sessions (ADR 0006). Start an autoresearch session only while Ornith is active.
 
 ## Implementation status
