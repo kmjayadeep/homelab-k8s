@@ -1,6 +1,6 @@
 # ADR 0010: Stream games from the B60 with Wolf as a GPU portal entry
 
-- Status: Proposed
+- Status: Accepted 2026-11-29 (trial completed under plan 0032)
 - Date: 2026-11-15
 - Related plan: [0032 Wolf game streaming](../plans/0032-wolf-game-streaming.md)
 - Amends: [ADR 0009](0009-gpu-portal-runtime-selection.md) (the catalog gains a workload that is neither an LLM nor ComfyUI, with privileged containers and a LoadBalancer Service)
@@ -42,11 +42,13 @@ Sunshine captures an existing desktop, and this node has no display and no deskt
 - Switching away from Wolf kills a running game without saving.
 - Two privileged containers run on `titania-gpu`. A compromise of Wolf, of an app container or of a game is a compromise of that node. The NetworkPolicy, the absent ServiceAccount token and LAN-only reachability limit exposure; they do not contain a compromised pod.
 - Wolf's HTTP port serves the pairing page without authentication. Anyone on the LAN who has the pairing URL secret from the pod log and a PIN prompt can pair. Paired clients control whatever app they start.
-- App images (`ghcr.io/games-on-whales/*`) are pulled by the sidecar at runtime from rolling tags. They are not pinned in Git and Renovate does not see them. The Wolf image itself has rolling tags only and is pinned by digest.
+- App images (`ghcr.io/games-on-whales/*`) are pulled by the sidecar at runtime from rolling tags. They are not pinned in Git and Renovate does not see them ([plan 0034](../plans/0034-wolf-config-in-git.md) would change that). The Wolf image itself has rolling tags only and is pinned as `stable@sha256:...`; Renovate follows that digest (correction 2026-11-29: the earlier text implied it did not), on Monday mornings and without automerge.
 - Games run inside the sidecar's memory limit (14Gi). VRAM exhaustion spilling into host memory has taken this node down before ([ADR 0004](0004-llamacpp-sycl-b60-behind-litellm.md)); a game can do the same.
 - The `wolf` namespace is not annotated `prune: disabled`, following ComfyUI. Removing the app from Git deletes both PVCs, including the game library.
 - Game performance, encode latency and controller input through the nested setup are unmeasured.
 
 ## Implementation status
 
-Manifests, the portal catalog entry and the portal RBAC are in this repository as of 2026-11-15 at `replicas: 0`. Nothing is applied or tested. Check `flux get ks -n wolf` and `kubectl -n wolf get deploy,pvc,svc` for live state.
+Live since 2026-11-15 and accepted on 2026-11-29 after the trial in [plan 0032](../plans/0032-wolf-game-streaming.md). Wolf runs when the GPU portal selects it (`WOLF_REPLICAS` in the `gpu-active` ConfigMap in `wolf`).
+
+On 2026-11-29 the Service was found reachable only through the master: no MetalLB speaker tolerated `workload=ai` on `titania-gpu`, and the master answered ARP for `192.168.1.184` through kube-proxy IPVS and SNATed the traffic. Wolf saw every client as `10.42.0.97` and mixed up session keys. Fixed by the speaker toleration (`clusters/titania/infra/metallb/kustomization.yaml`) and `ipvs-strict-arp=true` on the master (separate repository: `homelab-iac/cosmos/ansible-k3s`, PR 165). Clients are now seen with their LAN addresses.
