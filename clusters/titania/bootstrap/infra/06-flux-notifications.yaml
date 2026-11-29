@@ -10,6 +10,8 @@ spec:
   wait: true
   timeout: 5m
   dependsOn:
+    - name: external-secrets
+      namespace: external-secrets
     - name: monitoring
       namespace: monitoring
   sourceRef:

@@ -11,6 +11,8 @@ The active GitOps tree is `clusters/titania/`. Older cluster names in the root R
 
 A new app typically needs a namespace and Flux Kustomization in `bootstrap/apps/`, an app Kustomize entry point, and its manifests. Infrastructure components follow the corresponding `bootstrap/infra/` pattern. Check dependencies and health checks in nearby examples; never assume adding a file to a directory makes Flux deploy it. `prune: true` is common: removing or renaming a referenced resource can delete live resources on reconciliation. Treat such changes as destructive and seek approval per [AGENTS.md](../AGENTS.md). Stateful anchors (the `vault` and `longhorn-system` Namespaces and the `vault` and `longhorn` HelmReleases) carry `kustomize.toolkit.fluxcd.io/prune: disabled`, so Flux leaves them in place if their manifests disappear; removing them is a manual step. Add the same annotation to any new stateful namespace or release.
 
+Every Flux Kustomization must also be listed in `dependsOn` of `bootstrap/infra/07-cluster-ready.yaml`, and its namespace in the Alerts in `infra/flux-notifications/`. `cluster-ready` only reconciles once all its dependencies are Ready at the current Git revision; its result is posted to GitHub as the single `flux/titania` commit status on `main` (success when everything is green, failure on any Kustomization error event). A Kustomization missing from that list is not covered by the status.
+
 ## Other paths
 
 - `adrs/`: accepted and superseded long-term decisions; [index](../adrs/README.md).

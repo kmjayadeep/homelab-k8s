@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-ready
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: cluster-ready
+    app.kubernetes.io/instance: cluster-ready
+data:
+  # Placeholder payload: the cluster-ready Flux Kustomization exists only for its dependsOn gate.
+  purpose: Aggregate Flux readiness gate for the flux/titania GitHub commit status.
