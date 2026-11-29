@@ -8,3 +8,27 @@ resources:
   - deployment.yaml
   - service.yaml
   - network-policy.yaml
+
+# Wolf's app list in Git (plan 0034): the wolf-config init container merges config/apps.toml
+# into config.toml at every start. The hash suffix rolls the pod when the seed or script changes.
+configMapGenerator:
+  - name: wolf-config
+    files:
+      - config/apps.toml
+      - config/merge.py
+  # tomlkit 0.15.3 (MIT, pure Python), vendored from the PyPI wheel so the init container needs
+  # no network at start. Mounted as the package directory tomlkit/.
+  - name: wolf-config-tomlkit
+    files:
+      - config/vendor/tomlkit/__init__.py
+      - config/vendor/tomlkit/_compat.py
+      - config/vendor/tomlkit/_types.py
+      - config/vendor/tomlkit/_utils.py
+      - config/vendor/tomlkit/api.py
+      - config/vendor/tomlkit/container.py
+      - config/vendor/tomlkit/exceptions.py
+      - config/vendor/tomlkit/items.py
+      - config/vendor/tomlkit/parser.py
+      - config/vendor/tomlkit/source.py
+      - config/vendor/tomlkit/toml_document.py
+      - config/vendor/tomlkit/toml_file.py

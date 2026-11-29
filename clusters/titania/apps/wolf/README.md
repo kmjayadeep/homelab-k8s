@@ -1,0 +1,37 @@
+# Wolf
+
+Wolf (Games on Whales) streams games from the B60 to Moonlight clients at `192.168.1.184`. It is a GPU portal entry: it runs only while the portal has the B60 on Wolf. See [ADR 0010](../../../../adrs/0010-wolf-game-streaming-b60.md).
+
+## The app list is in Git
+
+`config/apps.toml` holds Wolf's profiles and apps ([plan 0034](../../../../plans/0034-wolf-config-in-git.md)). On every pod start the `wolf-config` init container runs `config/merge.py`, which replaces the `profiles` key of `/etc/wolf/cfg/config.toml` on the `wolf-state` PVC with the seed's. Every other key is written back byte for byte: `paired_clients`, `uuid`, `hostname`, `config_version`, `gstreamer`, and any key a newer Wolf adds. If `config.toml` does not exist yet, the script leaves it for Wolf to create with its defaults, and the seed is merged on the next start.
+
+Apps added or changed through Wolf UI or Wolf's API last only until the next restart, which can be the next GPU portal switch. Make the change in Git instead.
+
+The seed may contain only `[[profiles]]`; the script refuses anything else, so pairing data cannot end up in Git. Never put `[[paired_clients]]`, `key.pem` or `cert.pem` in this directory, and never print them while debugging.
+
+### Add or change an app
+
+1. Copy an existing `[[profiles.apps]]` block in `config/apps.toml` under the right profile (`user` for Moonlight clients, `moonlight-profile-id` for Wolf UI's own list). Upstream app definitions are in the [Games on Whales app docs](https://games-on-whales.github.io/wildlife/).
+2. Pin the image as `repo:tag@sha256:digest`, for example with `docker buildx imagetools inspect ghcr.io/games-on-whales/<app>:fedora`. Keep single quotes: the Renovate custom manager matches `image = '<repo>:<tag>@sha256:<digest>'`. Wolf passes the string to Docker unchanged; Docker accepts tag plus digest.
+3. Keep multi-line `base_create_json = '''...'''` values as literal strings.
+4. Run the tests and the build:
+
+   ```bash
+   cd clusters/titania/apps/wolf/config && python3 -m unittest merge_test
+   kustomize build clusters/titania/apps/wolf | kubectl apply --dry-run=client -f -
+   ```
+
+5. Merge. The ConfigMap hash changes, so Flux rolls the Wolf pod, which ends any running session. The init container log lists the profiles and app titles it wrote (`kubectl -n wolf logs deploy/wolf -c wolf-config`).
+
+Mounts in an app's `mounts` are paths inside the dind sidecar. Only paths mounted at the same location in both the `wolf` and `dind` containers (`/etc/wolf`, `/run/user/wolf`) work as bind mounts; a plain name such as `lutris:` is a Docker named volume in the sidecar's `/var/lib/docker`.
+
+## Images and Renovate
+
+Renovate's custom manager (`renovate.json`, `customManagers`) reads the image pins in `config/*.toml` and opens one grouped "wolf apps" PR on Monday mornings when a rolling tag (`fedora`, `main`) moves. It is never automerged. The dind sidecar pulls the new digest the next time the app starts.
+
+`config/vendor/tomlkit/` is tomlkit 0.15.3 (MIT), copied from the PyPI wheel (sha256 `a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1`) so the init container needs no network. Renovate does not track it; update it by replacing the directory with a newer wheel's `tomlkit/` package and rerunning the tests.
+
+## Rollback
+
+Revert the change in Git; Wolf keeps the last merged `config.toml`, which is valid. If the init container fails, Wolf does not start and `config.toml` is unchanged; read the `wolf-config` log, which never prints file contents.
