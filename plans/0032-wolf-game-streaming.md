@@ -1,6 +1,6 @@
 # Plan 0032: Trial Wolf game streaming on the B60
 
-- Status: Draft
+- Status: Completed 2026-11-29
 - Owner: operator
 - Related ADR: [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md)
 
@@ -46,7 +46,16 @@ Approvals needed: merging the PR, and the first switch to Wolf in the portal, wh
 
 ## Outcome
 
-In progress.
+Completed 2026-11-29: Wolf is kept as a GPU portal entry. Steps 1 to 5 and 7 passed; step 6 was never recorded as numbers. ADR 0010 is accepted.
+
+- Step 5: Steam runs games through Proton (Valheim, GTA IV, Mass Effect Legendary Edition installed), with picture, sound and controller input.
+- Step 6: not measured with the overlay. Two weeks of use at 4K60 on the TV were judged good enough. Wolf warns `Size of frame too large ... skipping FEC` on 4K keyframes (above 255 packets); a lost packet then costs a frame. Client-side mitigation: HEVC or AV1 in Moonlight.
+- Step 7: the portal switched to Wolf on 2026-11-17 10:38, back to Ornith at 12:18 and to Wolf again at 17:36 (portal log). Pairing, Steam login and installed games survived.
+- Out of scope but working: two clients at once and handing a game between them through a Wolf UI lobby, after the 2026-11-29 networking fix below.
+- Not done: `/dev/uhid` (step 1) was never checked explicitly. Wolf logged a crash backtrace on 2026-11-21 (`/etc/wolf/cfg/backtrace.*.dump`) and recovered without a pod restart.
+- Follow-up plans: [0034](0034-wolf-config-in-git.md) (app list in Git), [0035](0035-gpu-quick-switch.md) (one-tap GPU switching) and [0036](0036-wolf-state-backup.md) (state backup).
+
+Log:
 
 - 2026-11-15: merged (PR 623) and switched to Wolf. Steps 2 and 3 passed: the Service got `192.168.1.184`, the pod went `2/2` Ready 47 s after the switch, Docker-in-Docker runs under k3s with no TCP listener, and Wolf chose VA-API encoders for H.264, HEVC and AV1 with its zero-copy path on `renderD128`.
 - 2026-11-15: step 4 passed; a client paired and the built-in test ball streamed. Step 5 failed: Wolf UI showed a black screen and exited after about half a second. Cause: the dind entrypoint mounts a tmpfs over `/tmp`, hiding the shared `/tmp/sockets`, so app containers were given empty directories instead of the Wayland, PulseAudio and Wolf API sockets. Fixed by sharing `/run/user/wolf` instead. Steps 5 to 7 remain.

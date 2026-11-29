@@ -58,6 +58,14 @@
       "matchFileNames": ["clusters/titania/apps/llm-serving-intel-llama/**"],
       "matchPackageNames": ["ghcr.io/ggml-org/llama.cpp"],
       "enabled": false
+    },
+    {
+      "description": "Wolf publishes rolling tags only and is pinned as stable@digest; Renovate follows the digest of `stable`. Monday mornings only and never automerged: a new Wolf build can change Moonlight behaviour, so start one session after merging (ADR 0010)",
+      "matchPackageNames": ["ghcr.io/games-on-whales/wolf"],
+      "matchUpdateTypes": ["digest"],
+      "schedule": ["* 0-6 * * 1"],
+      "automerge": false,
+      "addLabels": ["wolf"]
     }
   ]
 }
