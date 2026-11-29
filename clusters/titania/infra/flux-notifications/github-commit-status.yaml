@@ -1,0 +1,220 @@
+# GitHub commit status "flux/titania" on the main commit Flux has applied.
+# - success: the cluster-ready Kustomization reconciled that revision, which kustomize-controller
+#   allows only once every other Flux Kustomization is Ready at the same revision.
+# - failure: any Flux Kustomization emitted an error event (apply, health check, timeout) for it.
+# Both Alerts share one Provider whose commitStatusExpr is a constant, so they write one context.
+# Token: fine-grained PAT, repository homelab-k8s only, "Commit statuses: read and write";
+# Vault path services/github/flux-commit-status (homelab-iac/vault-config/PATHS.md).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: external-secrets-vault-flux-github
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: flux-notifications
+    app.kubernetes.io/instance: flux-notifications
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: vault-flux-github
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: flux-notifications
+    app.kubernetes.io/instance: flux-notifications
+spec:
+  provider:
+    vault:
+      server: https://vault.vault.svc.cluster.local:8200
+      caProvider:
+        type: ConfigMap
+        name: vault-ca-cert
+        key: ca.crt
+      path: homelab/kv
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: flux-github-status
+          serviceAccountRef:
+            name: external-secrets-vault-flux-github
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: github-commit-status
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: flux-notifications
+    app.kubernetes.io/instance: flux-notifications
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault-flux-github
+  target:
+    name: github-commit-status
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    # notification-controller reads the secret on every event, so rotation needs no restart.
+    - secretKey: token
+      remoteRef:
+        key: services/github/flux-commit-status
+        property: token
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: github-commit-status
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: flux-notifications
+    app.kubernetes.io/instance: flux-notifications
+spec:
+  type: github
+  address: https://github.com/kmjayadeep/homelab-k8s
+  secretRef:
+    name: github-commit-status
+  # One fixed status context instead of the default kustomization/<name>/<provider-uid>.
+  commitStatusExpr: "'flux/titania'"
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Alert
+metadata:
+  name: github-commit-status-ready
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: flux-notifications
+    app.kubernetes.io/instance: flux-notifications
+spec:
+  providerRef:
+    name: github-commit-status
+  eventSeverity: info
+  eventSources:
+    - kind: Kustomization
+      name: cluster-ready
+      namespace: flux-system
+  # While cluster-ready waits for its dependencies it emits these as info events, which the
+  # github provider would turn into "success". Only the finished reconcile may do that.
+  exclusionList:
+    - "^Dependency .* is not ready"
+    - "^Dependencies do not meet ready condition"
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Alert
+metadata:
+  name: github-commit-status-failures
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/name: flux-notifications
+    app.kubernetes.io/instance: flux-notifications
+spec:
+  providerRef:
+    name: github-commit-status
+  eventSeverity: error
+  # Every namespace that holds a Flux Kustomization (Alerts take name wildcards, not namespace
+  # wildcards). Keep in sync with cluster-ready's dependsOn and the flux-changes Alert.
+  eventSources:
+    - kind: Kustomization
+      name: "*"
+      namespace: actions-runner-system
+    - kind: Kustomization
+      name: "*"
+      namespace: baskit
+    - kind: Kustomization
+      name: "*"
+      namespace: beancount
+    - kind: Kustomization
+      name: "*"
+      namespace: bookorbit
+    - kind: Kustomization
+      name: "*"
+      namespace: cert-manager
+    - kind: Kustomization
+      name: "*"
+      namespace: comfyui
+    - kind: Kustomization
+      name: "*"
+      namespace: external-dns
+    - kind: Kustomization
+      name: "*"
+      namespace: external-secrets
+    - kind: Kustomization
+      name: "*"
+      namespace: flux-system
+    - kind: Kustomization
+      name: "*"
+      namespace: glance
+    - kind: Kustomization
+      name: "*"
+      namespace: gpu-portal
+    - kind: Kustomization
+      name: "*"
+      namespace: homer
+    - kind: Kustomization
+      name: "*"
+      namespace: ingress-nginx
+    - kind: Kustomization
+      name: "*"
+      namespace: intel-gpu
+    - kind: Kustomization
+      name: "*"
+      namespace: kagent
+    - kind: Kustomization
+      name: "*"
+      namespace: kube-system
+    - kind: Kustomization
+      name: "*"
+      namespace: llm-serving
+    - kind: Kustomization
+      name: "*"
+      namespace: longhorn-system
+    - kind: Kustomization
+      name: "*"
+      namespace: metallb-system
+    - kind: Kustomization
+      name: "*"
+      namespace: monitoring
+    - kind: Kustomization
+      name: "*"
+      namespace: open-webui
+    - kind: Kustomization
+      name: "*"
+      namespace: otpcloud
+    - kind: Kustomization
+      name: "*"
+      namespace: postgres-restore-drill
+    - kind: Kustomization
+      name: "*"
+      namespace: reflector
+    - kind: Kustomization
+      name: "*"
+      namespace: reloader
+    - kind: Kustomization
+      name: "*"
+      namespace: stirling-pdf
+    - kind: Kustomization
+      name: "*"
+      namespace: taskplanner
+    - kind: Kustomization
+      name: "*"
+      namespace: tools
+    - kind: Kustomization
+      name: "*"
+      namespace: torrents
+    - kind: Kustomization
+      name: "*"
+      namespace: uptime
+    - kind: Kustomization
+      name: "*"
+      namespace: vault
+    - kind: Kustomization
+      name: "*"
+      namespace: vaultwarden
+    - kind: Kustomization
+      name: "*"
+      namespace: wallabag
+    - kind: Kustomization
+      name: "*"
+      namespace: wolf

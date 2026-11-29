@@ -1,0 +1,119 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-ready
+  namespace: flux-system
+spec:
+  # Aggregate readiness gate. kustomize-controller only reconciles this object once every
+  # dependency is Ready, at the current generation, AND has applied the same flux-system
+  # GitRepository revision. Its successful reconcile is therefore "all of Flux is green for
+  # this commit", which the github-commit-status Alert posts to GitHub as the flux/titania status.
+  # Add every new Flux Kustomization here (and to the Alerts in infra/flux-notifications/).
+  path: clusters/titania/infra/cluster-ready
+  interval: 15m
+  prune: true
+  wait: true
+  timeout: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  dependsOn:
+    - name: flux-system
+      namespace: flux-system
+    - name: actions-runner
+      namespace: actions-runner-system
+    - name: actions-runner-deployments
+      namespace: actions-runner-system
+    - name: baskit
+      namespace: baskit
+    - name: beancount
+      namespace: beancount
+    - name: bookorbit
+      namespace: bookorbit
+    - name: cert-manager
+      namespace: cert-manager
+    - name: cert-manager-clusterissuer
+      namespace: cert-manager
+    - name: trust-manager
+      namespace: cert-manager
+    - name: vault-pki
+      namespace: cert-manager
+    - name: comfyui
+      namespace: comfyui
+    - name: external-dns
+      namespace: external-dns
+    - name: external-secrets
+      namespace: external-secrets
+    - name: flux-notifications
+      namespace: flux-system
+    - name: litellm
+      namespace: flux-system
+    - name: sealed-secrets
+      namespace: flux-system
+    - name: weave-gitops
+      namespace: flux-system
+    - name: glance
+      namespace: glance
+    - name: gpu-portal
+      namespace: gpu-portal
+    - name: homer
+      namespace: homer
+    - name: ingress-nginx
+      namespace: ingress-nginx
+    - name: intel-gpu
+      namespace: intel-gpu
+    - name: kagent
+      namespace: kagent
+    - name: kagent-crds
+      namespace: kagent
+    - name: cilium
+      namespace: kube-system
+    - name: local-path-provisioner
+      namespace: kube-system
+    - name: metrics-server
+      namespace: kube-system
+    - name: llm-serving-intel-llama
+      namespace: llm-serving
+    - name: longhorn
+      namespace: longhorn-system
+    - name: longhorn-recurring
+      namespace: longhorn-system
+    - name: metallb
+      namespace: metallb-system
+    - name: longhorn-monitoring
+      namespace: monitoring
+    - name: monitoring
+      namespace: monitoring
+    - name: restic-exporter
+      namespace: monitoring
+    - name: thanos
+      namespace: monitoring
+    - name: open-webui
+      namespace: open-webui
+    - name: otpcloud
+      namespace: otpcloud
+    - name: postgres-restore-drill
+      namespace: postgres-restore-drill
+    - name: reflector
+      namespace: reflector
+    - name: reloader
+      namespace: reloader
+    - name: stirling-pdf
+      namespace: stirling-pdf
+    - name: taskplanner
+      namespace: taskplanner
+    - name: tools
+      namespace: tools
+    - name: torrents
+      namespace: torrents
+    - name: uptime
+      namespace: uptime
+    - name: vault
+      namespace: vault
+    - name: vaultwarden
+      namespace: vaultwarden
+    - name: wallabag
+      namespace: wallabag
+    - name: wolf
+      namespace: wolf
