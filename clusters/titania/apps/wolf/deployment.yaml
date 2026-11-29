@@ -113,6 +113,12 @@ spec:
             # The address Moonlight is told to stream from: the LoadBalancer IP in service.yaml.
             - name: WOLF_INTERNAL_IP
               value: 192.168.1.184
+            # Wolf looks up the MAC of WOLF_INTERNAL_IP for Moonlight's Wake-on-LAN details, but
+            # the LoadBalancer IP is not on any pod interface, so the lookup fails and warns on every
+            # serverinfo poll. This is titania-gpu's eth0, which MetalLB announces 192.168.1.184 from.
+            # The node is a Proxmox VM, so Wake-on-LAN does nothing; the value only stops the warning.
+            - name: WOLF_INTERNAL_MAC
+              value: "bc:24:11:cf:95:5c"
             # The image default. Plan 0032 checks that this node is the B60 before the first start.
             - name: WOLF_RENDER_NODE
               value: /dev/dri/renderD128

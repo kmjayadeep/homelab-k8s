@@ -27,3 +27,18 @@ patches:
     kind: Namespace
     metadata:
       name: metallb-system
+# The speaker must also run on titania-gpu (taint workload=ai). wolf's Service is
+# externalTrafficPolicy Local with its only pod there, and MetalLB announces such a Service
+# only from a node that has both a speaker and a local endpoint. Without one, the IP was
+# reachable only through the master's IPVS ARP leak, with SNAT that hid Moonlight client IPs.
+- target:
+    kind: DaemonSet
+    name: speaker
+  patch: |
+    - op: add
+      path: /spec/template/spec/tolerations/-
+      value:
+        key: workload
+        operator: Equal
+        value: ai
+        effect: NoSchedule
