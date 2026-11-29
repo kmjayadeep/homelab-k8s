@@ -1,6 +1,6 @@
 # Plan 0036: Back up Wolf's state to TrueNAS
 
-- Status: Draft
+- Status: In progress (steps 2 and 4 in a PR, not merged; steps 1, 3 and 5 open)
 - Owner: operator
 - Related ADR: [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md)
 
@@ -46,4 +46,22 @@ Approvals: creating the TrueNAS dataset, merging the PR, and any restore (it ove
 
 ## Outcome
 
-Not started.
+### 2026-11-29: steps 2 and 4 as manifests (PR `feat/wolf-state-backup`, not merged, nothing applied)
+
+Built in `clusters/titania/apps/wolf/`:
+
+- `backup-cronjob.yaml`: CronJob `wolf-state-backup`, `0 5 * * *` in `Europe/Zurich`, `concurrencyPolicy: Forbid`, `startingDeadlineSeconds: 3600`, 3 successful and 3 failed Jobs kept, `backoffLimit: 1`, `activeDeadlineSeconds: 7200`. Same `nodeSelector` and `workload=ai` toleration as the Deployment; the local-path PV's node affinity would pin it to `titania-gpu` anyway. No ServiceAccount token, no service links, `RuntimeDefault` seccomp, read-only root filesystem, 50m/64Mi requests and 1 CPU/512Mi limits.
+- Image `eeacms/rsync:3.1` (Alpine 3.24, rsync 3.5.0), pinned by digest; the command replaces its entrypoint, so nothing is installed at runtime.
+- `wolf-state` is mounted read-only at `/etc/wolf`; the share is an inline `nfs:` volume, `truenas.cosmos.cboxlab.com:/mnt/main/k8s/wolf-backup`, at `/backup`. The kubelet mounts NFS on the node, so pod network policies do not apply (and the `wolf` NetworkPolicy is ingress-only and selects only the Wolf pod).
+- Layout on the share: `state/` is the rsync mirror of `/etc/wolf` (`--delete --delete-excluded`); `ownership.txt` lists `uid:gid mode path` for every path outside the excluded Steam directories; `.last-success` holds the UTC time of the last good run. The two files are written to a temporary name and renamed.
+- Excludes (they match at any depth, so they cover each client's Steam library): `steamapps/common/`, `steamapps/shadercache/`, `steamapps/downloading/`, `*.log`, `*.dump`, `*.dmp`. Devices, sockets and FIFOs are skipped; `--one-file-system`.
+- Ownership: the job runs as root with all capabilities dropped except `DAC_READ_SEARCH`, so it reads every file whatever its owner. It does not preserve owner or group (`--no-owner --no-group`), because the export probably squashes root and `chown` would fail; modes and times are kept, and `ownership.txt` lets a restore put owners back. On the share every file belongs to the squashed (or mapped) identity.
+- Exit code 24 from rsync (files vanished during the copy, possible while Wolf runs) counts as success; any other non-zero code fails the Job. The log is rsync's `--stats` summary only, no file list.
+- Tested locally with Docker against a fake tree (same image, root, `--cap-drop ALL --cap-add DAC_READ_SEARCH`, read-only root): excludes applied at depth, a 0700 directory owned by another user was read, a deleted source file was removed on the second run, and the metadata files were written. A destination not writable by the job's identity fails at `mkdir`, as it would on a root-squashed export the job cannot write.
+- `backup-prometheusrule.yaml` (step 4): `WolfStateBackupFailed` (warning, 5m) fires for a failed Job owned by the CronJob, including manual `kubectl create job --from=cronjob/...` runs, that started after the last successful run, so it clears once a later run succeeds; `WolfStateBackupStale` (warning, 15m) fires when the last success is older than 48 hours, or when the CronJob is older than 48 hours with no success yet (the `vault-backup` pattern). Both metrics exist in the running kube-state-metrics (checked on 2026-11-29). The chart's generic `KubeJobFailed` also fires for a failed Job and stays until the Job is deleted.
+- Alertmanager routes on `severity` (plans 0020 and 0022: `severity =~ "warning|critical"` to `kagent-sre`, then the default receivers including `homelab-telegram`), not on namespace, so `wolf` needs no route change. The config is in Vault and was not read here.
+- Validation: `kustomize build clusters/titania/apps/wolf | kubectl apply --dry-run=server -f -` passed.
+
+Before merging (step 1): create the dataset and export `/mnt/main/k8s/wolf-backup` restricted to the node subnet, with snapshots. The job's identity on the export (root squashed to `nobody`, or a Maproot/Mapall user) must be able to write the dataset root; keep the dataset root at mode 0700 because `state/` keeps the source modes and `cfg/key.pem` must not be readable by others. Until the export exists the pod stays in `ContainerCreating` with a mount error and the Job hits its deadline.
+
+After merging: run once by hand (`kubectl create job -n wolf --from=cronjob/wolf-state-backup wolf-state-backup-first`) for the step 2 gate (about 6 GB, minutes, Wolf keeps running), and break one run on purpose (for example a read-only export) for the step 4 gate.

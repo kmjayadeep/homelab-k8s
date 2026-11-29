@@ -1,0 +1,52 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: wolf-state-backup
+  labels:
+    app.kubernetes.io/name: wolf-state-backup
+    app.kubernetes.io/instance: wolf
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: wolf
+spec:
+  # Plan 0036 step 4. Alertmanager routes on severity, not namespace (plans 0020 and 0022), so
+  # warnings from wolf reach Telegram without a route change.
+  groups:
+    - name: wolf-state-backup
+      rules:
+        # A failed run of the backup CronJob, including one started by hand with
+        # `kubectl create job --from=cronjob/wolf-state-backup`. Unlike the generic KubeJobFailed,
+        # it resolves on its own once a later run succeeds, although the failed Job is kept in history.
+        - alert: WolfStateBackupFailed
+          expr: |
+            (
+              max by (namespace, job_name) (kube_job_status_failed{namespace="wolf"}) > 0
+              and on (namespace, job_name)
+              kube_job_owner{namespace="wolf", owner_kind="CronJob", owner_name="wolf-state-backup"}
+            )
+            unless on (namespace, job_name)
+            (
+              max by (namespace, job_name) (kube_job_status_start_time{namespace="wolf"})
+              <= on (namespace) group_left ()
+              max by (namespace) (kube_cronjob_status_last_successful_time{namespace="wolf", cronjob="wolf-state-backup"})
+            )
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Wolf state backup failed
+            description: "Backup Job {{ $labels.job_name }} in wolf failed. Check its pod log (rsync prints only a summary) and that the TrueNAS export /mnt/main/k8s/wolf-backup is mounted and writable."
+        - alert: WolfStateBackupStale
+          expr: |
+            (time() - kube_cronjob_status_last_successful_time{namespace="wolf", cronjob="wolf-state-backup"} > 172800)
+            or
+            (
+              (time() - kube_cronjob_created{namespace="wolf", cronjob="wolf-state-backup"} > 172800)
+              unless on (namespace, cronjob)
+              kube_cronjob_status_last_successful_time{namespace="wolf", cronjob="wolf-state-backup"}
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Wolf state backup is stale
+            description: The wolf-state-backup CronJob has not completed successfully in the last 48 hours, so the copy of /etc/wolf on TrueNAS is out of date.

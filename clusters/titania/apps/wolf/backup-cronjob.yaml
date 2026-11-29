@@ -1,0 +1,126 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wolf-state-backup
+  labels:
+    app.kubernetes.io/name: wolf-state-backup
+    app.kubernetes.io/instance: wolf
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: wolf
+spec:
+  # Plan 0036: nightly copy of /etc/wolf without game installs and caches (about 6 GB) to TrueNAS.
+  # History comes from ZFS snapshots of the dataset, so the share itself is a plain mirror.
+  # 05:00 local time, when no one is playing. The job works whether Wolf is scaled to 0 or 1.
+  schedule: "0 5 * * *"
+  timeZone: Europe/Zurich
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: wolf-state-backup
+            app.kubernetes.io/instance: wolf
+            app.kubernetes.io/component: backup
+            app.kubernetes.io/part-of: wolf
+        spec:
+          restartPolicy: Never
+          # wolf-state is a local-path volume on titania-gpu; its PV node affinity pins the pod there
+          # too. A hostPath-backed ReadWriteOnce volume can be mounted by a second pod on the same node.
+          nodeSelector:
+            gpu.intel.com/product: arc-pro-b60
+            workload: ai
+          tolerations:
+            - key: workload
+              operator: Equal
+              value: ai
+              effect: NoSchedule
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: rsync
+              # Alpine 3.24 with rsync 3.5.0; the entrypoint is replaced by the command below.
+              image: eeacms/rsync:3.1@sha256:0a1aeb0be88aac159aedbd6c59b2d6f0dcf8fcc61d7fdf6445a2b7dd60e541b7
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -ec
+              # Ownership is not preserved (--no-owner --no-group): the TrueNAS export most likely
+              # squashes root, so chown on the share would fail. Instead the numeric owner, group
+              # and mode of every copied path go to ownership.txt next to the copy, for the restore.
+              # Only rsync's summary is logged, never a file list or file contents.
+              args:
+                - |
+                  umask 077
+                  mkdir -p /backup/state
+                  rc=0
+                  rsync --recursive --links --perms --times \
+                    --no-owner --no-group --no-devices --no-specials \
+                    --one-file-system --delete --delete-excluded \
+                    --exclude='steamapps/common/' \
+                    --exclude='steamapps/shadercache/' \
+                    --exclude='steamapps/downloading/' \
+                    --exclude='*.log' \
+                    --exclude='*.dump' \
+                    --exclude='*.dmp' \
+                    --stats --human-readable \
+                    /etc/wolf/ /backup/state/ || rc=$?
+                  # 24: files vanished during the copy, expected if Wolf or Steam is running.
+                  if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then
+                    echo "rsync failed with exit code $rc" >&2
+                    exit "$rc"
+                  fi
+                  cd /etc/wolf
+                  find . \( -path '*/steamapps/common' -o -path '*/steamapps/shadercache' \
+                    -o -path '*/steamapps/downloading' \) -prune \
+                    -o -exec stat -c '%u:%g %a %n' {} + > /backup/ownership.txt.tmp
+                  mv /backup/ownership.txt.tmp /backup/ownership.txt
+                  date -u +%Y-%m-%dT%H:%M:%SZ > /backup/.last-success.tmp
+                  mv /backup/.last-success.tmp /backup/.last-success
+                  echo "backup complete, rsync exit code $rc"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              securityContext:
+                # Root with only DAC_READ_SEARCH: reads every file under /etc/wolf whatever its
+                # owner (Wolf, the Steam app user, ...). Writes on the share are checked by TrueNAS
+                # for the squashed identity, so no further capability helps there.
+                runAsUser: 0
+                runAsGroup: 0
+                runAsNonRoot: false
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+                  add:
+                    - DAC_READ_SEARCH
+              volumeMounts:
+                - name: state
+                  mountPath: /etc/wolf
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: state
+              persistentVolumeClaim:
+                claimName: wolf-state
+                readOnly: true
+            # Mounted by the kubelet on the node, so pod network policies do not apply to it. The
+            # export must exist before this is merged (plan 0036 step 1).
+            - name: backup
+              nfs:
+                server: truenas.cosmos.cboxlab.com
+                path: /mnt/main/k8s/wolf-backup

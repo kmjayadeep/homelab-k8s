@@ -8,3 +8,5 @@ resources:
   - deployment.yaml
   - service.yaml
   - network-policy.yaml
+  - backup-cronjob.yaml
+  - backup-prometheusrule.yaml
