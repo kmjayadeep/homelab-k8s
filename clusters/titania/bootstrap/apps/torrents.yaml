@@ -22,8 +22,9 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  # Deliberately absent: Deployment/deluge (the deluge workloads are
-  # deluge-openvpn and deluge-wireguard) and Deployment/readarr (removed).
+  # Deliberately absent: Deployment/deluge (the deluge workload is
+  # deluge-wireguard; deluge-openvpn was removed 2026-11-29) and
+  # Deployment/readarr (removed).
   # A healthChecks entry for a missing Deployment fails every reconcile.
   healthChecks:
     - apiVersion: apps/v1
