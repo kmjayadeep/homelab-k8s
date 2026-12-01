@@ -1,6 +1,6 @@
 # Plan 0035: Switch the B60 in one tap, and back when idle
 
-- Status: Draft
+- Status: In progress
 - Owner: operator
 - Related ADR: [ADR 0009](../adrs/0009-gpu-portal-runtime-selection.md), [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md)
 
@@ -52,4 +52,8 @@ Phase 2, idle switch-back:
 
 ## Outcome
 
-Not started.
+In progress.
+
+Log:
+
+- 2026-11-29: step 1 built. The bot (docker-images#33) gets `/gpu`: the active entry, a button per catalog entry and Refresh; a press calls `POST /api/switch` on `http://gpu-portal.gpu-portal.svc.cluster.local:8080` with that URL as `Origin`, and the message follows the switch every 15 s until ready or failed. Leaving a ready or starting Games entry asks for a second press that quotes the entry's `stops` text. Here: `GPU_PORTAL_URL` on the bot and a portal NetworkPolicy rule for the bot pod. Tested against a fake portal only; the step 1 gate is checked after rollout. Steps 2 to 5 remain.
