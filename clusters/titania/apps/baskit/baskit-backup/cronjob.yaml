@@ -4,6 +4,8 @@ metadata:
   name: baskit-backup
   labels:
     app: baskit-backup
+    app.kubernetes.io/name: baskit-backup
+    app.kubernetes.io/instance: baskit-backup
 spec:
   schedule: "0 */6 * * *"
   concurrencyPolicy: Forbid
@@ -16,6 +18,8 @@ spec:
         metadata:
           labels:
             app: baskit-backup
+            app.kubernetes.io/name: baskit-backup
+            app.kubernetes.io/instance: baskit-backup
         spec:
           restartPolicy: OnFailure
           imagePullSecrets:
