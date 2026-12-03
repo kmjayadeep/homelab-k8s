@@ -39,6 +39,46 @@ spec:
       # containers are privileged.
       automountServiceAccountToken: false
       initContainers:
+        # Plan 0034: replaces the `profiles` key of config.toml with config/apps.toml from Git and
+        # keeps everything else (pairings, uuid, gstreamer) byte for byte. It runs to completion
+        # before Wolf starts; a missing config.toml is left for Wolf to create. A non-zero exit
+        # (unparsable file, invalid seed) leaves config.toml untouched and keeps Wolf from starting.
+        - name: wolf-config
+          image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command: ["python3", "/opt/wolf-config/merge.py", "/etc/wolf/cfg/config.toml", "/opt/wolf-config/apps.toml"]
+          env:
+            - name: PYTHONPATH
+              value: /opt/wolf-config-vendor
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          securityContext:
+            # config.toml and /etc/wolf/cfg are owned by root (0:0, 644 and 755), as Wolf writes
+            # them. Root without capabilities can still write files it owns.
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: state
+              mountPath: /etc/wolf
+            - name: wolf-config
+              mountPath: /opt/wolf-config
+              readOnly: true
+            - name: wolf-config-tomlkit
+              mountPath: /opt/wolf-config-vendor/tomlkit
+              readOnly: true
         # Wolf starts each app (Steam, Wolf UI, ...) as a container through a Docker socket, and
         # k3s has none. This native sidecar is a Docker daemon private to the pod: it lives in the
         # pod network namespace, so its bridge and iptables rules never touch the node's.
@@ -193,6 +233,12 @@ spec:
             claimName: wolf-docker
         - name: docker-socket
           emptyDir: {}
+        - name: wolf-config
+          configMap:
+            name: wolf-config
+        - name: wolf-config-tomlkit
+          configMap:
+            name: wolf-config-tomlkit
         - name: sockets
           emptyDir: {}
         - name: dshm

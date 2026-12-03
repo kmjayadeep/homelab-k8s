@@ -9,6 +9,17 @@
   "flux": {
     "managerFilePatterns": ["/clusters/.+\\.yaml$/"]
   },
+  "customManagers": [
+    {
+      "description": "Wolf app images in the seed TOML (plan 0034): image = 'repo:tag@sha256:digest'",
+      "customType": "regex",
+      "managerFilePatterns": ["/^clusters/titania/apps/wolf/config/[^/]+\\.toml$/"],
+      "matchStrings": [
+        "image\\s*=\\s*['\"](?<depName>[^:'\"@\\s]+):(?<currentValue>[^@'\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})['\"]"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "matchPackageNames": ["ghcr.io/fluxcd/*"],
@@ -63,6 +74,16 @@
       "description": "Wolf publishes rolling tags only and is pinned as stable@digest; Renovate follows the digest of `stable`. Monday mornings only and never automerged: a new Wolf build can change Moonlight behaviour, so start one session after merging (ADR 0010)",
       "matchPackageNames": ["ghcr.io/games-on-whales/wolf"],
       "matchUpdateTypes": ["digest"],
+      "schedule": ["* 0-6 * * 1"],
+      "automerge": false,
+      "addLabels": ["wolf"]
+    },
+    {
+      "description": "Wolf app images (plan 0034) use rolling tags (fedora, main) pinned by digest: one grouped PR on Monday mornings, never automerged; the next Wolf start pulls the new images",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["clusters/titania/apps/wolf/config/**"],
+      "groupName": "wolf apps",
+      "groupSlug": "wolf-apps",
       "schedule": ["* 0-6 * * 1"],
       "automerge": false,
       "addLabels": ["wolf"]

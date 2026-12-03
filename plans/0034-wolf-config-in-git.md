@@ -1,6 +1,6 @@
 # Plan 0034: Manage Wolf's app list from Git
 
-- Status: Draft
+- Status: In progress (steps 2, 3, 4 and 6 in a PR; steps 1 and 5 are operator steps)
 - Owner: operator
 - Related ADR: [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md)
 
@@ -45,4 +45,10 @@ Never put `[[paired_clients]]`, `key.pem` or `cert.pem` in Git or in a plan, and
 
 ## Outcome
 
-Not started.
+Log (2026-11-29, branch `feat/wolf-config-in-git`, not merged, nothing applied):
+
+- Step 1 (backup): not done; operator step before rollout. The exact commands are in the PR description.
+- Step 2 (seed): `clusters/titania/apps/wolf/config/apps.toml`, extracted from the live file by a script that parsed it and wrote only `profiles`; checked for `paired_clients`, `client_cert` and `-----BEGIN` before use. Correction to the starting state: `moonlight-profile-id` has Wolf UI and Test ball, and `user` has 9 apps (Firefox, RetroArch, Steam, Pegasus, Lutris, Prismlauncher, Desktop (xfce), EmulationStation, Kodi). The live file is 24,963 bytes, owned `0:0`, mode 644, with six paired clients. Images pinned: the registry digest of each tag, except `wolf-ui:main`, pinned to the digest the dind cache holds (`cd6de115...`, five months old; the registry `main` is now `1bdaf38f...`) so the rollout does not change Wolf UI. Renovate proposes the newer one. Steam and Lutris already match the cache; the other images are pulled on their next start. Gate met: profile ids, titles, runner names and every field other than the image digest are equal to the live file (checked by a script that printed booleans only).
+- Step 3 (merge): `config/merge.py` with tomlkit 0.15.3, vendored from the PyPI wheel (hash checked against PyPI) and mounted as a second ConfigMap, in an init container (`python:3.15.2-alpine`, root without capabilities, read-only root filesystem) ahead of the dind sidecar. tomlkit rather than `tomllib` plus `tomli-w`: it writes untouched sections back byte for byte and keeps `'''` literal strings, where `tomli-w` would re-serialise the whole file, certificates included. The script refuses a seed with keys other than `profiles`, re-parses its output and refuses to write if any other key changed, and does not write when nothing changed. Gate met: 11 unit tests (`merge_test.py`, synthetic config with fake paired clients: section hash unchanged, profiles replaced, unknown keys kept, missing file left alone, idempotent, mode kept, bad input not touched) pass on Python 3.14 locally and in the pinned image. A dry run against the live file in memory showed every non-profile key equal, the `paired_clients` hash unchanged and the text before `[[profiles]]` byte-identical; the output parses with `tomllib`. A Docker run as root with all capabilities dropped kept owner `0:0` and mode 644 and left no temporary file. Docker 29 accepts `repo:tag@sha256:...` both for `/images/create?fromImage=` and `/containers/create`, which is how Wolf passes the string (checked against Docker 29.9 locally). Still unverified: that Wolf itself starts with the merged file (step 5).
+- Step 4 (Renovate): custom regex manager and a "wolf apps" group rule (Monday 00:00-06:59, no automerge, label `wolf`). `renovate-config-validator --strict` passes; the regex extracts all 10 images. The Dependency Dashboard gate waits for the next Renovate run after merge.
+- Step 6 (docs): ADR 0010 consequences and `clusters/titania/apps/wolf/README.md`.
