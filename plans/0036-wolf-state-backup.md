@@ -1,6 +1,6 @@
 # Plan 0036: Back up Wolf's state to TrueNAS
 
-- Status: Draft
+- Status: Abandoned 2026-12-03
 - Owner: operator
 - Related ADR: [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md)
 
@@ -46,4 +46,13 @@ Approvals: creating the TrueNAS dataset, merging the PR, and any restore (it ove
 
 ## Outcome
 
-Not started.
+Abandoned 2026-12-03 before merge; nothing was applied. The implementation (rsync to NFS) was PR 675, closed unmerged.
+
+What a lost `titania-gpu` disk would cost without a backup, measured on 2026-12-03 (9.5 GB after the excludes above, 6.5 GB of it Proton prefixes):
+
+- Game saves: kept in Steam Cloud for games that support it with the setting on.
+- App list: in Git once [plan 0034](0034-wolf-config-in-git.md) is merged.
+- Server key, certificate and pairings: each client pairs again (a PIN, about a minute each).
+- Steam login: log in again.
+
+That is cheap to redo, so no backup is kept. Revisit when any of these holds: Lutris or an emulator holds real data (no cloud saves); a game without Steam Cloud, or with it off, matters (check Valheim characters and worlds); re-pairing becomes a burden. If revisited, use the pattern of the other backups instead of NFS: restic to the MinIO on TrueNAS (bucket `wolf-backup`, Vault `services/object-storage/wolf-restic`, monitored by `restic-exporter`), also excluding Steam's client and runtime (about 2.7 GB, downloaded again by Steam). Estimated 5 to 8 GB stored with 7 daily, 4 weekly and 6 monthly snapshots.
