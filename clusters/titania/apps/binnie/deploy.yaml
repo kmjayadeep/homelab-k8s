@@ -4,24 +4,24 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: assistant-core
+  name: binnie
   labels:
-    app: assistant-core
-    app.kubernetes.io/name: assistant-core
-    app.kubernetes.io/instance: assistant
+    app: binnie
+    app.kubernetes.io/name: binnie
+    app.kubernetes.io/instance: binnie
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: assistant-core
+      app: binnie
   template:
     metadata:
       labels:
-        app: assistant-core
-        app.kubernetes.io/name: assistant-core
-        app.kubernetes.io/instance: assistant
+        app: binnie
+        app.kubernetes.io/name: binnie
+        app.kubernetes.io/instance: binnie
     spec:
       securityContext:
         runAsNonRoot: true
@@ -32,7 +32,7 @@ spec:
         - name: ghcr-secret-vault
       containers:
         - name: core
-          image: ghcr.io/kmjayadeep/assistant-core:20261205121320 # {"$imagepolicy": "assistant:assistant-core"}
+          image: ghcr.io/kmjayadeep/binnie:latest # {"$imagepolicy": "binnie:binnie"}
           ports:
             - name: http
               containerPort: 8080
@@ -43,7 +43,7 @@ spec:
           envFrom:
             # DATABASE_URL, AUTH_PASSWORD_HASH, SESSION_KEY, LLM_API_KEY
             - secretRef:
-                name: assistant-core-env
+                name: binnie-env
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

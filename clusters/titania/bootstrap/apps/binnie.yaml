@@ -1,15 +1,15 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: assistant
+  name: binnie
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: assistant
-  namespace: assistant
+  name: binnie
+  namespace: binnie
 spec:
-  path: clusters/titania/apps/assistant
+  path: clusters/titania/apps/binnie
   dependsOn:
     - name: external-secrets
       namespace: external-secrets
@@ -26,4 +26,4 @@ spec:
   healthChecks:
     - apiVersion: apps/v1
       kind: Deployment
-      name: assistant-core
+      name: binnie
