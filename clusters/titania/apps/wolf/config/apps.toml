@@ -171,7 +171,7 @@ name = 'User'
         devices = []
         env = [ 'RUN_SWAY=1', 'GOW_REQUIRED_DEVICES=/dev/input/event* /dev/dri/* /dev/nvidia* /var/lutris/' ]
         image = 'ghcr.io/games-on-whales/lutris:fedora@sha256:30a4707ec86a0326ee6699a1088451ca834abad96b65ba230fc70b38d98c65c1'
-        mounts = [ 'lutris:/var/lutris/:rw' ]
+        mounts = [ 'lutris:/var/lutris/:rw', '/mnt/downloads:/downloads:rw' ]
         name = 'WolfLutris'
         ports = []
         type = 'docker'

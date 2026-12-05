@@ -134,6 +134,9 @@ spec:
             - name: udev
               mountPath: /run/udev
               readOnly: true
+            # TrueNAS folder for Lutris installers and downloads; apps.toml bind-mounts it.
+            - name: downloads
+              mountPath: /mnt/downloads
         # Plan 0037: joins the tailnet as `wolf` so the operator plays from outside and friends play
         # through Tailscale device sharing. It shares the pod network namespace, so tailnet clients
         # reach Wolf's ports directly with their own 100.x addresses (Wolf keys sessions by client IP).
@@ -275,6 +278,9 @@ spec:
               mountPath: /dev
             - name: udev
               mountPath: /run/udev
+            # Same path as in dind (see the README on app mounts).
+            - name: downloads
+              mountPath: /mnt/downloads
       volumes:
         - name: state
           persistentVolumeClaim:
@@ -309,3 +315,9 @@ spec:
           hostPath:
             path: /run/udev
             type: Directory
+        # The export must exist before this rolls out: kubelet cannot mount a missing NFS path, and
+        # the pod (Recreate) then stays in ContainerCreating with Wolf down.
+        - name: downloads
+          nfs:
+            server: truenas.cosmos.cboxlab.com
+            path: /mnt/main/downloads
