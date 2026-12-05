@@ -51,6 +51,14 @@ spec:
               cpu: 100m
               memory: 64Mi
           securityContext:
+            # containerd's default AppArmor profile only lets this container read the fds of processes
+            # under the same profile. Wolf, gamescope, Steam and the game run unconfined (privileged
+            # dind), so their VRAM and engine time were invisible: 0 clients during a live stream on
+            # 2026-12-05. Unconfined lifts that; with hostPID, root and SYS_PTRACE this container can
+            # then read any host process, so it stays a small read-only script with no token,
+            # a read-only root and a NetworkPolicy that admits only the portal and Prometheus.
+            appArmorProfile:
+              type: Unconfined
             runAsUser: 0
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
