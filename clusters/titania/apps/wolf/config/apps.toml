@@ -103,6 +103,10 @@ name = 'User'
         ports = []
         type = 'docker'
 
+    # Steam runs under Gamescope, not Sway (PR 704, 2026-12-05): under Sway, Big Picture covers the
+    # screen and the EA app's login window opened behind it; Gamescope focuses it, as on a Steam
+    # Deck. Gamescope handles multi-window apps poorly (Wolf docs), which Big Picture is not; the
+    # other apps stay on Sway.
     [[profiles.apps]]
     icon_png_path = 'https://games-on-whales.github.io/wildlife/apps/steam/assets/icon.png'
     start_virtual_compositor = true
@@ -113,40 +117,8 @@ name = 'User'
         # time. The EA app binds its login to the machine and asks to sign in again; a fixed
         # hostname alone was not enough (2026-12-05). The MAC is per network because Docker 29
         # ignores the container-wide field from API 1.52; Wolf uses the daemon's version (1.57).
-        # Both Steam entries share this home, hostname and MAC: never run two Steam sessions at
-        # once (use a Wolf UI lobby to share one).
-        [profiles.apps.runner]
-        base_create_json = '''{
-  "Hostname": "wolf-steam",
-  "NetworkingConfig": {"EndpointsConfig": {"bridge": {"MacAddress": "02:57:6f:6c:66:01"}}},
-  "HostConfig": {
-    "IpcMode": "host",
-    "CapAdd": ["SYS_ADMIN", "SYS_NICE", "SYS_PTRACE", "NET_RAW", "MKNOD", "NET_ADMIN"],
-    "SecurityOpt": ["seccomp=unconfined", "apparmor=unconfined"],
-    "Ulimits": [{"Name":"nofile", "Hard":10240, "Soft":10240}],
-    "Privileged": false,
-    "DeviceCgroupRules": ["c 13:* rmw", "c 244:* rmw"]
-  }
-}
-'''
-        devices = []
-        env = [ 'PROTON_LOG=1', 'RUN_SWAY=true', 'GOW_REQUIRED_DEVICES=/dev/input/* /dev/dri/* /dev/nvidia*' ]
-        image = 'ghcr.io/games-on-whales/steam:fedora@sha256:936e47ba0435f62070f2fa8fe35c6cfa3a5fd14953eb6994275e7e9d44ad08bc'
-        mounts = []
-        name = 'WolfSteam'
-        ports = []
-        type = 'docker'
-
-    # The same Steam under Gamescope instead of Sway, on trial. Under Sway, Big Picture covers the
-    # screen and other windows, such as the EA app's login, can open behind it; Gamescope focuses
-    # them, as on a Steam Deck. Wolf's docs warn Gamescope handles multi-window apps worse. Same
-    # runner name, so the same home (/etc/wolf/profile-data/user/WolfSteam): library, logins and
-    # Proton prefixes are shared. Do not run both at once. Keep the image pin equal to 'Steam'.
-    [[profiles.apps]]
-    icon_png_path = 'https://games-on-whales.github.io/wildlife/apps/steam/assets/icon.png'
-    start_virtual_compositor = true
-    title = 'Steam (Gamescope)'
-
+        # Never run two Steam sessions at once: they would share this home, hostname and MAC
+        # (use a Wolf UI lobby to share one).
         [profiles.apps.runner]
         base_create_json = '''{
   "Hostname": "wolf-steam",
