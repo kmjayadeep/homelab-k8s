@@ -26,6 +26,12 @@ The seed may contain only `[[profiles]]`; the script refuses anything else, so p
 
 Mounts in an app's `mounts` are paths inside the dind sidecar. Only paths mounted at the same location in both the `wolf` and `dind` containers (`/etc/wolf`, `/run/user/wolf`) work as bind mounts; a plain name such as `lutris:` is a Docker named volume in the sidecar's `/var/lib/docker`.
 
+## Waking and idle switch-back
+
+[Plan 0035](../../../../plans/0035-gpu-quick-switch.md). In Moonlight, pick the offline Wolf host and choose "Wake PC". The `wolf-waker` pod in `gpu-portal` hears the magic packet for `WOLF_INTERNAL_MAC` on udp/47009 and switches the B60 to Wolf, but only away from an LLM entry. Wolf is up about a minute later. If you change `WOLF_INTERNAL_MAC`, change `WAKE_MAC` in `../gpu-portal/waker.yaml` too, and have clients fetch the host once while it is online.
+
+The `idle-watcher` sidecar switches back to the previous entry after 30 minutes with less than 32 KiB/s on the pod network. Quit the app in Moonlight or leave it: either way the GPU goes back. A game left running is killed without saving. Streams over the tailnet (plan 0037) leave `eth0` as WireGuard traffic and count as activity; Tailscale's own keepalives stay far below the threshold. Wake-on-LAN works only on the LAN, so a remote player cannot wake Wolf. Logs: `kubectl -n wolf logs deploy/wolf -c idle-watcher` and `kubectl -n gpu-portal logs deploy/wolf-waker`.
+
 ## Images and Renovate
 
 Renovate's custom manager (`renovate.json`, `customManagers`) reads the image pins in `config/*.toml` and opens one grouped "wolf apps" PR on Monday mornings when a rolling tag (`fedora`, `main`) moves. It is never automerged. The dind sidecar pulls the new digest the next time the app starts.

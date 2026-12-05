@@ -7,8 +7,9 @@ metadata:
     app.kubernetes.io/name: gpu-portal
     app.kubernetes.io/instance: gpu-portal
 spec:
-  # The portal has no authentication of its own: the Ingress adds basic auth (ADR 0009). The only other
-  # caller is the Telegram bot's /gpu command (plan 0035), which answers only the operator's chat.
+  # The portal has no authentication of its own: the Ingress adds basic auth (ADR 0009). The other
+  # callers are the Telegram bot's /gpu command, which answers only the operator's chat, and Wolf's
+  # idle watcher (plan 0035). The Wolf waker calls switch_to() in-process and needs no rule.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: gpu-portal
@@ -31,6 +32,14 @@ spec:
             matchLabels:
               app.kubernetes.io/name: kagent-telegram-bot
               app.kubernetes.io/instance: kagent
+        # Plan 0035: Wolf's idle watcher sidecar switches back to the last LLM after 30 idle minutes.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: wolf
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: wolf
+              app.kubernetes.io/instance: wolf
       ports:
         - protocol: TCP
           port: 8080
