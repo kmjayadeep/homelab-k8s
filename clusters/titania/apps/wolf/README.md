@@ -34,6 +34,16 @@ Lutris sees the TrueNAS folder `truenas.cosmos.cboxlab.com:/mnt/main/downloads` 
 
 The `idle-watcher` sidecar switches back to the previous entry after 30 minutes with less than 32 KiB/s on the pod network. Quit the app in Moonlight or leave it: either way the GPU goes back. A game left running is killed without saving. Streams over the tailnet (plan 0037) leave `eth0` as WireGuard traffic and count as activity; Tailscale's own keepalives stay far below the threshold. Wake-on-LAN works only on the LAN, so a remote player cannot wake Wolf. Logs: `kubectl -n wolf logs deploy/wolf -c idle-watcher` and `kubectl -n gpu-portal logs deploy/wolf-waker`.
 
+## Steam
+
+Steam runs under Gamescope, the other apps under Sway. Under Sway, Big Picture covered the screen and the EA app's login window opened behind it, so Mass Effect stayed at "authenticating" (PR 704).
+
+Every session is a new container, so by default the hostname (which Wine reports as the Windows computer name) and the MAC address change each time, and the EA app asked to sign in every session. The Steam entry therefore sets `Hostname` to `wolf-steam` (PR 701) and the MAC `02:57:6f:6c:66:01` on the `bridge` endpoint (PR 709). With both, the sign-in is kept between sessions (verified 2026-12-05). The hostname alone was not enough. Check a session with `docker inspect` in the `dind` container.
+
+Consequences: never run two Steam sessions at once, because they would share one home, hostname and MAC; share one through a Wolf UI lobby. Copying the Steam entry for another profile needs its own MAC. The MAC is set per network because Docker 29 ignores the container-wide field from API 1.52; if a Wolf update changes the network or API version, recheck it. `/etc/machine-id` comes from the Steam image, so an image update could still ask for one more EA sign-in.
+
+The Steam device in the Steam account is still listed under the first container's name, `2f855a5db50e`; it is this Wolf host.
+
 ## Images and Renovate
 
 Renovate's custom manager (`renovate.json`, `customManagers`) reads the image pins in `config/*.toml` and opens one grouped "wolf apps" PR on Monday mornings when a rolling tag (`fedora`, `main`) moves. It is never automerged. The dind sidecar pulls the new digest the next time the app starts.
