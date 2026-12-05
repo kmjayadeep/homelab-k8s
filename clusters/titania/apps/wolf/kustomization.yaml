@@ -17,6 +17,10 @@ configMapGenerator:
     files:
       - config/apps.toml
       - config/merge.py
+  # Plan 0035: the idle watcher sidecar in deployment.yaml.
+  - name: wolf-idle
+    files:
+      - idle/idle_watcher.py
   # tomlkit 0.15.3 (MIT, pure Python), vendored from the PyPI wheel so the init container needs
   # no network at start. Mounted as the package directory tomlkit/.
   - name: wolf-config-tomlkit
