@@ -108,12 +108,17 @@ name = 'User'
     start_virtual_compositor = true
     title = 'Steam'
 
-        # "Hostname": Wolf creates a new container per session, so without it the hostname (which
-        # Wine reports as the Windows computer name) is a new container ID every time. Launchers
-        # that bind a login to the machine, such as the EA app, then ask to sign in again.
+        # "Hostname" and the MAC: Wolf creates a new container per session, so without them the
+        # hostname (Wine's Windows computer name) is a new container ID and the MAC is random every
+        # time. The EA app binds its login to the machine and asks to sign in again; a fixed
+        # hostname alone was not enough (2026-12-05). The MAC is per network because Docker 29
+        # ignores the container-wide field from API 1.52; Wolf uses the daemon's version (1.57).
+        # Both Steam entries share this home, hostname and MAC: never run two Steam sessions at
+        # once (use a Wolf UI lobby to share one).
         [profiles.apps.runner]
         base_create_json = '''{
   "Hostname": "wolf-steam",
+  "NetworkingConfig": {"EndpointsConfig": {"bridge": {"MacAddress": "02:57:6f:6c:66:01"}}},
   "HostConfig": {
     "IpcMode": "host",
     "CapAdd": ["SYS_ADMIN", "SYS_NICE", "SYS_PTRACE", "NET_RAW", "MKNOD", "NET_ADMIN"],
@@ -145,6 +150,7 @@ name = 'User'
         [profiles.apps.runner]
         base_create_json = '''{
   "Hostname": "wolf-steam",
+  "NetworkingConfig": {"EndpointsConfig": {"bridge": {"MacAddress": "02:57:6f:6c:66:01"}}},
   "HostConfig": {
     "IpcMode": "host",
     "CapAdd": ["SYS_ADMIN", "SYS_NICE", "SYS_PTRACE", "NET_RAW", "MKNOD", "NET_ADMIN"],
