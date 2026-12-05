@@ -320,4 +320,4 @@ spec:
         - name: downloads-lutris
           nfs:
             server: truenas.cosmos.cboxlab.com
-            path: /mnt/main/downloads-lutris
+            path: /mnt/main/downloads
