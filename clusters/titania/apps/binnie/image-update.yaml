@@ -1,9 +1,9 @@
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
-  name: assistant-core
+  name: binnie
 spec:
-  image: ghcr.io/kmjayadeep/assistant-core
+  image: ghcr.io/kmjayadeep/binnie
   interval: 5m
   secretRef:
     name: ghcr-secret-vault
@@ -11,10 +11,10 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
-  name: assistant-core
+  name: binnie
 spec:
   imageRepositoryRef:
-    name: assistant-core
+    name: binnie
   filterTags:
     pattern: '^(?P<timestamp>[0-9]*)$'
     extract: '$timestamp'
