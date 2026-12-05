@@ -1,0 +1,38 @@
+# Plan 0038. A separate ClusterIP Service for the Tailscale sidecar's metrics: the main `wolf`
+# Service is the MetalLB LoadBalancer on 192.168.1.184 and must not carry this port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: wolf-metrics
+  labels:
+    app.kubernetes.io/name: wolf
+    app.kubernetes.io/instance: wolf
+    app.kubernetes.io/component: metrics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: wolf
+    app.kubernetes.io/instance: wolf
+  ports:
+    - name: ts-metrics
+      port: 9002
+      targetPort: ts-metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: wolf-tailscale
+  labels:
+    app.kubernetes.io/name: wolf
+    app.kubernetes.io/instance: wolf
+    app.kubernetes.io/component: metrics
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wolf
+      app.kubernetes.io/instance: wolf
+      app.kubernetes.io/component: metrics
+  endpoints:
+    - port: ts-metrics
+      path: /metrics
+      interval: 30s
