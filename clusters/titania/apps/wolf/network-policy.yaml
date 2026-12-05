@@ -8,6 +8,7 @@ metadata:
 spec:
   # The pod holds a privileged Docker daemon. Only the six GameStream ports are reachable, from
   # any source: Moonlight clients are on the LAN, and pairing is Wolf's own access control.
+  # Prometheus may also reach the Tailscale metrics port.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: wolf
@@ -28,3 +29,14 @@ spec:
           port: 48100
         - protocol: UDP
           port: 48200
+    # Plan 0038: Prometheus scrapes the Tailscale sidecar's client metrics.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9002

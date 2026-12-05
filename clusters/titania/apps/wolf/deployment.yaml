@@ -162,6 +162,17 @@ spec:
               value: ""
             - name: TS_AUTH_ONCE
               value: "true"
+            # Client metrics (plan 0038): direct vs DERP bytes for remote streams. Bound to the pod IP,
+            # not the default [::], so the unauthenticated endpoint is not on tailscale0, where
+            # tailnet peers and friends with a shared device could read it.
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: TS_ENABLE_METRICS
+              value: "true"
+            - name: TS_LOCAL_ADDR_PORT
+              value: $(POD_IP):9002
             # Optional: without the Secret (Vault value missing, ESO down) the sidecar starts unlogged
             # and waits, instead of holding back Wolf's other containers and cutting LAN clients.
             - name: TS_AUTHKEY
@@ -170,6 +181,9 @@ spec:
                   name: tailscale-auth
                   key: TS_AUTHKEY
                   optional: true
+          ports:
+            - name: ts-metrics
+              containerPort: 9002
           resources:
             requests:
               cpu: 20m
