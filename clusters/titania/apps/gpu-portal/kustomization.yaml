@@ -7,6 +7,7 @@ resources:
   - rbac.yaml
   - portal.yaml
   - gpu-stats.yaml
+  - waker.yaml
   - network-policy.yaml
 
 configMapGenerator:
@@ -17,6 +18,7 @@ configMapGenerator:
       - portal/index.html
       - portal/configs.json
       - portal/gpu_stats.py
+      - portal/waker.py
     options:
       labels:
         app.kubernetes.io/name: gpu-portal
