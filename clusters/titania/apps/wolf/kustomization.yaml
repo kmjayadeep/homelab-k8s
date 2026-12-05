@@ -8,6 +8,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - network-policy.yaml
+  - external-secret.yaml
 
 # Wolf's app list in Git (plan 0034): the wolf-config init container merges config/apps.toml
 # into config.toml at every start. The hash suffix rolls the pod when the seed or script changes.

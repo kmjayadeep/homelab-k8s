@@ -11,7 +11,7 @@ spec:
   # Wolf (Games on Whales) streams games from the sole B60 to Moonlight clients (ADR 0010, plan 0032).
   # Flux overrides this value from the gpu-active ConfigMap, set by the GPU portal (ADR 0009).
   # The pod requests gpu.intel.com/xe: 1 and the plugin advertises exactly one, so the scheduler
-  # prevents it from running beside an LLM or ComfyUI.
+  # prevents it from running beside an LLM.
   replicas: 0
   strategy:
     type: Recreate
@@ -134,6 +134,57 @@ spec:
             - name: udev
               mountPath: /run/udev
               readOnly: true
+        # Plan 0037: joins the tailnet as `wolf` so the operator plays from outside and friends play
+        # through Tailscale device sharing. It shares the pod network namespace, so tailnet clients
+        # reach Wolf's ports directly with their own 100.x addresses (Wolf keys sessions by client IP).
+        # The LAN path through MetalLB is unchanged. No probes: a failed readiness probe would take the
+        # pod out of the Service and cut LAN clients during an internet outage.
+        - name: tailscale
+          image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+          restartPolicy: Always
+          env:
+            - name: TS_HOSTNAME
+              value: wolf
+            - name: TS_EXTRA_ARGS
+              value: --advertise-tags=tag:wolf
+            # Kernel networking through /dev/net/tun, so incoming tailnet traffic reaches Wolf's ports.
+            - name: TS_USERSPACE
+              value: "false"
+            # Node identity on wolf-state: the name and address survive restarts and GPU switches.
+            # The directory holds the node key; losing it makes `wolf` a new device and every share
+            # must be accepted again. Empty TS_KUBE_SECRET: the pod has no ServiceAccount token.
+            - name: TS_STATE_DIR
+              value: /var/lib/tailscale
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_AUTH_ONCE
+              value: "true"
+            # Optional: without the Secret (Vault value missing, ESO down) the sidecar starts unlogged
+            # and waits, instead of holding back Wolf's other containers and cutting LAN clients.
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: tailscale-auth
+                  key: TS_AUTHKEY
+                  optional: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_ADMIN", "NET_RAW"]
+          volumeMounts:
+            - name: state
+              mountPath: /var/lib/tailscale
+              subPath: tailscale
+            - name: tun
+              mountPath: /dev/net/tun
       containers:
         - name: wolf
           # Wolf publishes rolling tags only; pinned to the digest of `stable` as of 2026-11-15.
@@ -250,6 +301,10 @@ spec:
           hostPath:
             path: /dev
             type: Directory
+        - name: tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice
         - name: udev
           hostPath:
             path: /run/udev
