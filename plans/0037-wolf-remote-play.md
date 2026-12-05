@@ -20,7 +20,7 @@ Why a sidecar, compared with the alternatives:
 | Tailscale Kubernetes operator proxy | Yes | One proxy address | Rejected: Wolf keys sessions by client IP (the 2026-11-29 `EVP_DecryptFinal_ex` failure) |
 | Port forward on the home router | Yes | Kept | Rejected: exposes the unauthenticated pairing page to the internet |
 
-In scope: the sidecar and its credential, the tailnet ACL and sharing, a friends profile in Wolf, an egress NetworkPolicy that keeps Wolf's apps off the LAN and the cluster, and an amendment to ADR 0010. Out of scope: Wake-on-LAN, starting Wolf from outside (the Telegram `/gpu` command of [plan 0035](0035-gpu-quick-switch.md) already works remotely), and Tailscale Funnel.
+In scope: the sidecar and its credential, the `tag:wolf` tag and sharing, a friends profile with its own Steam, and an amendment to ADR 0010. Out of scope: Wake-on-LAN, starting Wolf from outside (the Telegram `/gpu` command of [plan 0035](0035-gpu-quick-switch.md) already works remotely), and Tailscale Funnel.
 
 ## Starting state and prerequisites
 
@@ -41,19 +41,19 @@ Not verified:
 
 Approvals needed:
 
-- creating the tag, OAuth client, ACL and shares in the Tailscale admin console (operator only)
+- creating the tag, OAuth client and shares in the Tailscale admin console (operator only)
 - adding the Vault policy, role and value (homelab-iac)
 - merging each PR
 - every friend's pairing (the operator enters the PIN, as today)
 
-Before touching Vault, ESO or the store, read the documents AGENTS.md lists. Never put the OAuth secret, a profile PIN or a pairing URL in Git, a plan or a command line.
+Before touching Vault, ESO or the store, read the documents AGENTS.md lists. Never put the OAuth secret or a pairing URL in Git, a plan or a command line.
 
 ## Steps and gates
 
 1. **Tailscale admin.**
-   - Create `tag:wolf`, owned by the operator, and an OAuth client limited to issuing keys for `tag:wolf`.
-   - ACL: the operator's devices and each shared friend may reach `tag:wolf` only on TCP 47984, 47989 and 48010 and UDP 47999, 48100 and 48200; `tag:wolf` has no access to anything.
-   - Gate: the ACL preview denies every other device and port, and denies `tag:wolf` to anything.
+   - Create `tag:wolf`, owned by the operator (`autogroup:admin`), and an OAuth client limited to issuing keys for `tag:wolf`. The tag is only there because OAuth-issued keys must carry one.
+   - No port rules: the friends are trusted (operator's decision, 2026-12-05). Check only that the policy lets the operator's devices and `autogroup:shared` reach `tag:wolf` (the default allow-all policy does).
+   - Gate: the policy preview shows the operator's devices and shared users reaching `tag:wolf`.
 2. **Vault and ESO.**
    - Store the OAuth client secret at `services/tailscale/wolf` with stdin and no logging.
    - In homelab-iac, add a policy and Kubernetes auth role for a new `wolf` ServiceAccount `external-secrets-vault`, read-only on that path, and a `PATHS.md` row.
@@ -64,16 +64,15 @@ Before touching Vault, ESO or the store, read the documents AGENTS.md lists. Nev
    - State: `TS_STATE_DIR` on `wolf-state` under `tailscale/`, so the device keeps its name and 100.x address across restarts and GPU switches. The directory holds the node key: treat it like `cfg/key.pem`. Losing it makes `wolf` a new device, and every friend must accept a new share.
    - Capabilities `NET_ADMIN` and `NET_RAW` and `/dev/net/tun` instead of privileged; small requests and limits; Reloader annotation for the Secret.
    - Gate: `wolf` is online while Wolf runs and offline after a switch away; its address is unchanged after a pod restart; LAN clients are unaffected; from a phone on mobile data, `tailscale ping wolf` shows `direct` and a 5-minute stream runs. If the path stays on DERP, stop and move Tailscale to the node's network before continuing.
-4. **Keep Wolf's apps off the LAN and the cluster.** An egress NetworkPolicy for the Wolf pod: allow DNS to kube-dns and the internet (`0.0.0.0/0` except `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `100.64.0.0/10`). Replies to inbound flows, including streams to LAN clients, are unaffected because policies are stateful. Tailscale's encapsulated traffic leaves the pod to public addresses and stays allowed. Gate: from Desktop xfce inside Wolf, the home router, `jellyfin.cosmos.cboxlab.com`'s LAN address and a cluster Service do not answer; Steam downloads still work; the TV and a tailnet client still stream.
-5. **Friends profile.** In `apps.toml` ([plan 0034](0034-wolf-config-in-git.md)), add a `friends` profile with only the apps the operator chooses: its own Steam runner with a different `runner.name` (for example `WolfSteamFriends`), so it gets its own home and the friend logs in to their own Steam account; no Firefox, Desktop or Kodi. Give the `user` profile a PIN. The PIN is a secret and this repository is public: keep it in Vault (for example `services/wolf/profile-pins`), mount it through an ExternalSecret, and let the `wolf-config` merge script add it to the profile at start. Gate: a friend's Wolf UI shows `friends` without a PIN prompt and `User` only after the PIN; the friend's Steam home is separate from `WolfSteam`.
-6. **Invite a friend.** Share `wolf` from the admin console, add the friend to the ACL, and have them add the address or name their Tailscale client shows. Pair with the PIN as usual. Revoking: unshare the device and remove their client in Wolf (`POST /api/v1/unpair/client`). Gate: a friend streams for 10 minutes, directly, while the TV streams on the LAN; Wolf logs each client with its own address; no `EVP_DecryptFinal_ex failed`.
-7. **Docs.** Amend ADR 0010: Wolf is reachable from the tailnet and from shared friends; the tailnet ACL, the profile PIN and the egress policy are part of its access control besides pairing. Document inviting and revoking a friend in `clusters/titania/apps/wolf/README.md`. Record the remote Moonlight settings under Outcome.
+4. **Friends profile.** In `apps.toml` ([plan 0034](0034-wolf-config-in-git.md)), add a `friends` profile with its own Steam runner (a different `runner.name`, for example `WolfSteamFriends`), so it gets its own home and a friend logs in to their own Steam account. This is practical, not a restriction: one Steam account cannot run two games at once. Other apps are the operator's choice. No PIN on `user`. Gate: a friend's Wolf UI shows `friends`; its Steam home is separate from `WolfSteam`.
+5. **Invite a friend.** Share `wolf` from the admin console and have them add the address or name their Tailscale client shows. Pair with the PIN as usual. Revoking: unshare the device and remove their client in Wolf (`POST /api/v1/unpair/client`). Gate: a friend streams for 10 minutes, directly, while the TV streams on the LAN; Wolf logs each client with its own address; no `EVP_DecryptFinal_ex failed`.
+6. **Docs.** Amend ADR 0010: Wolf is reachable from the tailnet and from shared friends; Tailscale sharing and pairing are its access control. Document inviting and revoking a friend in `clusters/titania/apps/wolf/README.md`. Record the remote Moonlight settings under Outcome.
 
-Lobbies: a friend in Wolf UI can see open lobbies. Create lobbies the friend should not join with a PIN.
+Not done, by choice (trusted friends): port-level ACL rules, an egress NetworkPolicy keeping Wolf's apps off the LAN and the cluster, and a PIN on the `user` profile. A friend in Wolf UI can open any profile and app, and apps run in the pod's network, so they can reach the LAN and cluster Services. Revisit these if Wolf is ever shared beyond close friends.
 
 ## Validation and rollback
 
-- Local: `kustomize build clusters/titania/apps/wolf | kubectl apply --dry-run=server -f -` after each manifest change; the merge script's tests after step 5.
+- Local: `kustomize build clusters/titania/apps/wolf | kubectl apply --dry-run=server -f -` after each manifest change; the merge script's tests after step 4.
 - Stop quickly: disable the `wolf` device or the shares in the Tailscale admin console. The LAN path is untouched.
 - Rollback: revert the PRs. The Vault values and the tailnet device remain; remove them only with approval.
 
