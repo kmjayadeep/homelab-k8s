@@ -58,7 +58,7 @@ Alerts (`clusters/titania/infra/monitoring/wolf-prometheusrule.yaml`) stay quiet
 | Alert | Severity | Meaning and first step |
 |---|---|---|
 | `WolfContainerRestarted` | warning | A container restarted; a dind restart ends every game. Read its `--previous` log. |
-| `WolfOOMKill` | warning | The kernel killed a process for memory, usually a game over the 14 GiB dind limit. |
+| `TitaniaGpuOOMKill` | warning | The kernel killed a process for memory on the node. While Wolf runs this is usually the game: games run outside the pod and have no memory limit (ADR 0010). |
 | `WolfNotReady` | warning | Wolf was switched on but no replica is available after 10 min. Check pod events and the portal. |
 | `WolfStreamRelayed` | info | A remote stream goes through DERP: works, with more latency. Telegram only, no kagent session. |
 | `B60Hot` | warning | Package above 90 °C for 10 min (provisional threshold). Check the fan and host airflow. |
