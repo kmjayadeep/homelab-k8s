@@ -30,6 +30,9 @@ spec:
   dependsOn:
     - name: intel-gpu
       namespace: intel-gpu
+    # The Tailscale sidecar's auth key comes from Vault through External Secrets (plan 0037).
+    - name: external-secrets
+      namespace: external-secrets
   interval: 15m
   prune: true
   # No health checks: a reconcile waiting on a slow or failing start would hold back the next GPU switch.
