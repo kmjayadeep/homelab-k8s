@@ -32,7 +32,7 @@ spec:
         - name: ghcr-secret-vault
       containers:
         - name: core
-          image: ghcr.io/kmjayadeep/assistant-core:latest # {"$imagepolicy": "assistant:assistant-core"}
+          image: ghcr.io/kmjayadeep/assistant-core:20261205114120 # {"$imagepolicy": "assistant:assistant-core"}
           ports:
             - name: http
               containerPort: 8080
