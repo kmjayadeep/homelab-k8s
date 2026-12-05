@@ -37,3 +37,26 @@ Renovate's custom manager (`renovate.json`, `customManagers`) reads the image pi
 ## Rollback
 
 Revert the change in Git; Wolf keeps the last merged `config.toml`, which is valid. If the init container fails, Wolf does not start and `config.toml` is unchanged; read the `wolf-config` log, which never prints file contents.
+
+## Monitoring
+
+Plan 0038. Grafana dashboard **Wolf and B60** (`uid: wolf-b60`, `clusters/titania/infra/monitoring/dashboards/wolf.json`):
+
+- **GPU mode:** which entry held the B60 and when.
+- **Streaming:** bitrate out of the pod by interface (`tailscale0` is remote play), Tailscale path (`direct_*` or `derp`), sessions and app launches per hour from the logs, and frames sent without FEC. Many FEC skips mean the Moonlight bitrate is high for the link; lower it if a remote stream shows artifacts.
+- **B60:** power, temperature, fan, engine busy (`vcs` is video encode) and VRAM by process, from `gpu-stats` `/metrics`; titania-gpu root disk.
+- **Containers:** CPU and memory against the dind limit, restarts and OOM kills, and the Wolf event log without pairing PIN lines.
+
+Alerts (`clusters/titania/infra/monitoring/wolf-prometheusrule.yaml`) stay quiet while Wolf is scaled to 0:
+
+| Alert | Severity | Meaning and first step |
+|---|---|---|
+| `WolfContainerRestarted` | warning | A container restarted; a dind restart ends every game. Read its `--previous` log. |
+| `WolfOOMKill` | warning | The kernel killed a process for memory, usually a game over the 14 GiB dind limit. |
+| `WolfNotReady` | warning | Wolf was switched on but no replica is available after 10 min. Check pod events and the portal. |
+| `WolfStreamRelayed` | info | A remote stream goes through DERP: works, with more latency. Telegram only, no kagent session. |
+| `B60Hot` | warning | Package above 90 °C for 10 min (provisional threshold). Check the fan and host airflow. |
+| `TitaniaGpuDiskFilling` | warning | Root disk above 85 %. Uninstall a finished game from Steam inside Wolf. |
+
+Logs: Loki `{namespace="wolf", container="wolf"}` (7 days). Wolf logs pairing PIN URLs; never paste those lines anywhere.
+

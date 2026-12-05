@@ -1,6 +1,6 @@
 # Plan 0038: See how Wolf and the B60 are doing
 
-- Status: Draft
+- Status: In progress
 - Owner: operator
 - Related ADR: [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md); related plans [0035](0035-gpu-quick-switch.md) (idle switch-back), [0037](0037-wolf-remote-play.md) (Tailscale)
 
@@ -93,4 +93,9 @@ Optional, after PR #696 merges: the idle watcher could expose its idle timer as 
 
 ## Outcome
 
-Not started.
+In progress. Log:
+
+- 2026-12-05: plan merged (#700).
+- 2026-12-05: steps 1–5 opened as PRs, not merged: #705 dashboard (includes the GPU and Tailscale panels, so three PRs don't edit the same JSON), #702 `gpu-stats` `/metrics` with ServiceMonitor, #703 Tailscale metrics on the pod IP with `wolf-metrics` Service, and the alerts and docs PR. Every dashboard query and alert expression was run against live Prometheus and Loki; the alerts return nothing while healthy.
+- Findings: titania-gpu runs kernel 7.0, so xe should report `drm-cycles-*`; no GPU client was open, so engine series are unconfirmed until a session. `dind` and `tailscale` are native sidecars and appear in kube-state-metrics as init containers. A game killed for memory inside dind usually does not restart the container, so `WolfOOMKill` uses cAdvisor's `container_oom_events_total`. Alertmanager routes `info` to Telegram only, so `WolfStreamRelayed` does not start a kagent session.
+- Open: confirm engine series and the Tailscale `path` split during a session; set the `B60Hot` threshold from observed temperatures (provisional 90 °C).
