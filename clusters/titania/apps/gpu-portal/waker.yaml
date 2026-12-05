@@ -1,0 +1,123 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: wolf-waker
+  namespace: gpu-portal
+  labels:
+    app.kubernetes.io/name: wolf-waker
+    app.kubernetes.io/instance: gpu-portal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wolf-waker
+  namespace: gpu-portal
+  labels:
+    app.kubernetes.io/name: wolf-waker
+    app.kubernetes.io/instance: gpu-portal
+spec:
+  # Switches the B60 to Wolf when Moonlight's "Wake PC" broadcasts a magic packet for Wolf's MAC
+  # (plan 0035). It calls the portal's own switch_to() in-process with the same RBAC as the portal
+  # (rbac.yaml), so it can do no more than the portal can.
+  replicas: 1
+  strategy:
+    # Only one process should hold udp/47009 on a node.
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wolf-waker
+      app.kubernetes.io/instance: gpu-portal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wolf-waker
+        app.kubernetes.io/instance: gpu-portal
+    spec:
+      serviceAccountName: wolf-waker
+      # LAN broadcasts reach node interfaces only, not pod interfaces. Every node is on
+      # 192.168.1.0/24, so any node that schedules it hears the broadcast. NetworkPolicies do not
+      # apply to host-network pods; the pod listens on udp/47009 only.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: waker
+          image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command:
+            - python3
+            - /app/waker.py
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            # Wolf's WOLF_INTERNAL_MAC (clusters/titania/apps/wolf/deployment.yaml), which Wolf
+            # reports to Moonlight and Moonlight puts in the magic packet. Keep the two in step.
+            - name: WAKE_MAC
+              value: "bc:24:11:cf:95:5c"
+            # Moonlight sends to 9 (privileged) and 47009 (meant for unprivileged listeners).
+            - name: WAKE_PORT
+              value: "47009"
+            # Only an LLM may be interrupted; a magic packet never stops ComfyUI mid-job.
+            - name: WAKE_FROM_KINDS
+              value: LLM
+            # The API server's ClusterIP, which is in its certificate; the host resolver may not
+            # know cluster names.
+            - name: KUBERNETES_API
+              value: https://$(KUBERNETES_SERVICE_HOST):$(KUBERNETES_SERVICE_PORT)
+            - name: HEARTBEAT_FILE
+              value: /tmp/heartbeat
+          ports:
+            - name: wol
+              containerPort: 47009
+              protocol: UDP
+          resources:
+            requests:
+              cpu: 5m
+              memory: 24Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # The main loop rewrites the heartbeat at least every 30 s (socket timeout).
+          readinessProbe:
+            exec:
+              command: ["python3", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 90)"]
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          livenessProbe:
+            exec:
+              command: ["python3", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 90)"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: app
+          configMap:
+            name: gpu-portal-app
+            items:
+              - key: app.py
+                path: app.py
+              - key: configs.json
+                path: configs.json
+              - key: waker.py
+                path: waker.py
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Mi

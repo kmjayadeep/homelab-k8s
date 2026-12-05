@@ -48,6 +48,10 @@ subjects:
   - kind: ServiceAccount
     name: gpu-portal
     namespace: gpu-portal
+  # The Wolf waker (waker.yaml) runs the portal's own switch_to() and needs the same access.
+  - kind: ServiceAccount
+    name: wolf-waker
+    namespace: gpu-portal
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -90,6 +94,10 @@ subjects:
   - kind: ServiceAccount
     name: gpu-portal
     namespace: gpu-portal
+  # The Wolf waker (waker.yaml) runs the portal's own switch_to() and needs the same access.
+  - kind: ServiceAccount
+    name: wolf-waker
+    namespace: gpu-portal
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -131,4 +139,8 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: gpu-portal
+    namespace: gpu-portal
+  # The Wolf waker (waker.yaml) runs the portal's own switch_to() and needs the same access.
+  - kind: ServiceAccount
+    name: wolf-waker
     namespace: gpu-portal
