@@ -25,7 +25,7 @@ spec:
         - name: ghcr-secret-vault
       containers:
         - name: web
-          image: ghcr.io/kmjayadeep/assistant-web:latest # {"$imagepolicy": "assistant:assistant-web"}
+          image: ghcr.io/kmjayadeep/assistant-web:20261205111027 # {"$imagepolicy": "assistant:assistant-web"}
           ports:
             - name: http
               containerPort: 8080
