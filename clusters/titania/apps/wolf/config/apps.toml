@@ -108,8 +108,12 @@ name = 'User'
     start_virtual_compositor = true
     title = 'Steam'
 
+        # "Hostname": Wolf creates a new container per session, so without it the hostname (which
+        # Wine reports as the Windows computer name) is a new container ID every time. Launchers
+        # that bind a login to the machine, such as the EA app, then ask to sign in again.
         [profiles.apps.runner]
         base_create_json = '''{
+  "Hostname": "wolf-steam",
   "HostConfig": {
     "IpcMode": "host",
     "CapAdd": ["SYS_ADMIN", "SYS_NICE", "SYS_PTRACE", "NET_RAW", "MKNOD", "NET_ADMIN"],
