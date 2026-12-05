@@ -41,7 +41,9 @@ Not verified:
 - Whether the xe driver's fdinfo on this kernel exposes `drm-cycles-<engine>` and `drm-total-cycles-<engine>`. If it does, engine busy time (render, video encode) can be computed per process; check on the node before step 2.
 - The B60's normal package temperature under a game, needed to set the alert threshold in step 4.
 
-Approvals: merging each PR. Steps 3 and 4 change the Wolf pod, and merging them ends any running session.
+Approvals: merging each PR. Only step 3 changes the Wolf pod (sidecar env), so merging it ends any running session; the others add ConfigMaps, rules or a gpu-stats change.
+
+Expected cost (measured against Prometheus on 2026-12-05: 86k head series, 2.7k samples/s, 3 h local retention with Thanos for the long term): under 150 new series and about 5 samples/s, roughly 0.2 % more, or some 20 MB a month in object storage. No new pods; `gpu-stats` keeps its 100m/64Mi limit. The Tailscale series exist only while Wolf runs. Each alert that fires starts a kagent session, so WolfStreamRelayed (info) should be routed so it does not.
 
 ## Steps and gates
 
