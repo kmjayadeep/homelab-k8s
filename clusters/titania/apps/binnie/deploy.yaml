@@ -32,7 +32,7 @@ spec:
         - name: ghcr-secret-vault
       containers:
         - name: core
-          image: ghcr.io/kmjayadeep/binnie:20261205192126 # {"$imagepolicy": "binnie:binnie"}
+          image: ghcr.io/kmjayadeep/binnie:20261205192231 # {"$imagepolicy": "binnie:binnie"}
           ports:
             - name: http
               containerPort: 8080
