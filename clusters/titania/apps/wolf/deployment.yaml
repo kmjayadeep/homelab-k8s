@@ -281,7 +281,71 @@ spec:
             # Same path as in dind (see the README on app mounts).
             - name: downloads
               mountPath: /mnt/downloads
+        # Plan 0035: switches the B60 back to the GPU portal's last-good entry after IDLE_SECONDS
+        # with less than IDLE_BYTES_PER_SECOND on the pod's eth0 (rx + tx), i.e. nobody streaming
+        # and nothing downloading. It shares only the pod network namespace; unlike wolf and dind
+        # it is unprivileged and mounts nothing of Wolf's.
+        - name: idle-watcher
+          image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          command: ["python3", "/opt/wolf-idle/idle_watcher.py"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: PORTAL_URL
+              value: http://gpu-portal.gpu-portal.svc.cluster.local:8080
+            - name: IDLE_SECONDS
+              value: "1800"
+            # 32 KiB/s. A stream is megabytes per second; Moonlight's serverinfo polls are bytes.
+            - name: IDLE_BYTES_PER_SECOND
+              value: "32768"
+            - name: FALLBACK_TARGET
+              value: ornith
+            - name: HEARTBEAT_FILE
+              value: /tmp/heartbeat
+          resources:
+            requests:
+              cpu: 5m
+              memory: 24Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          # The main loop rewrites the heartbeat every POLL_SECONDS (60 s).
+          readinessProbe:
+            exec:
+              command: ["python3", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 150)"]
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          livenessProbe:
+            exec:
+              command: ["python3", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/heartbeat') > 150)"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            failureThreshold: 3
+          volumeMounts:
+            - name: wolf-idle
+              mountPath: /opt/wolf-idle
+              readOnly: true
+            - name: idle-tmp
+              mountPath: /tmp
       volumes:
+        - name: wolf-idle
+          configMap:
+            name: wolf-idle
+        - name: idle-tmp
+          emptyDir:
+            sizeLimit: 1Mi
         - name: state
           persistentVolumeClaim:
             claimName: wolf-state
