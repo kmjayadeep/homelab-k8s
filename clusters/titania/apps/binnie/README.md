@@ -1,6 +1,6 @@
 # binnie
 
-Binnie, the personal assistant from the private `kmjayadeep/binnie` repository (called assistant until 2026-12-05). One Go process (`binnie`) runs the REST API and the River job worker, and serves the PWA. URL: `https://binnie.cosmos.cboxlab.com`; the old `assistant.cosmos.cboxlab.com` redirects there (LAN/VPN, like the other `cosmos` hosts). Everything under `/api/` needs a password sign-in.
+Binnie, the personal assistant from the private `kmjayadeep/binnie` repository (called assistant until 2026-12-05). One Go process (`binnie`) runs the REST API and the River job worker, and serves the PWA. URL: `https://binnie.cosmos.cboxlab.com` (LAN/VPN, like the other `cosmos` hosts). Everything under `/api/` needs a password sign-in.
 
 - `deploy.yaml`: `binnie`, one replica with `Recreate` rollouts because migrations run at start-up. Distroless, non-root, read-only root filesystem, no service account token. `/readyz` checks the database; `/healthz` is liveness. Idle memory is about 15 MiB.
 - `external-secret.yaml`: namespaced `SecretStore` (Vault role `binnie`, defined in `homelab-iac`) and two ExternalSecrets:
