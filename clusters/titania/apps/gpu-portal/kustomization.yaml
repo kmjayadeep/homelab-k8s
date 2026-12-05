@@ -7,6 +7,7 @@ resources:
   - rbac.yaml
   - portal.yaml
   - gpu-stats.yaml
+  - servicemonitor.yaml
   - waker.yaml
   - network-policy.yaml
 
