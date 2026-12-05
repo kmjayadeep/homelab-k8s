@@ -24,7 +24,7 @@ The seed may contain only `[[profiles]]`; the script refuses anything else, so p
 
 5. Merge. The ConfigMap hash changes, so Flux rolls the Wolf pod, which ends any running session. The init container log lists the profiles and app titles it wrote (`kubectl -n wolf logs deploy/wolf -c wolf-config`).
 
-Mounts in an app's `mounts` are paths inside the dind sidecar. Only paths mounted at the same location in both the `wolf` and `dind` containers (`/etc/wolf`, `/run/user/wolf`, `/mnt/downloads-lutris`) work as bind mounts; a plain name such as `lutris:` is a Docker named volume in the sidecar's `/var/lib/docker`.
+Mounts in an app's `mounts` are paths inside the dind sidecar. Only paths mounted at the same location in both the `wolf` and `dind` containers (`/etc/wolf`, `/run/user/wolf`, `/mnt/downloads`) work as bind mounts; a plain name such as `lutris:` is a Docker named volume in the sidecar's `/var/lib/docker`.
 
 Lutris sees the TrueNAS folder `truenas.cosmos.cboxlab.com:/mnt/main/downloads` read-write at `/downloads`. It is an NFS volume on the pod, so the export must exist and allow titania-gpu before the pod starts; if it is missing or TrueNAS is down, the pod stays in `ContainerCreating`. Files are written as the app user (`retro`, uid 1000), so the dataset must let that uid write.
 
