@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: assistant
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: assistant
+  namespace: assistant
+spec:
+  path: clusters/titania/apps/assistant
+  dependsOn:
+    - name: external-secrets
+      namespace: external-secrets
+  interval: 15m
+  prune: true
+  wait: true
+  # 5m like taskplanner: with wait: true the ImageRepository scan of ghcr.io
+  # is part of the health check and can be slow.
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: assistant-web

@@ -1,0 +1,23 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: assistant-web
+spec:
+  image: ghcr.io/kmjayadeep/assistant-web
+  interval: 5m
+  secretRef:
+    name: ghcr-secret-vault
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: assistant-web
+spec:
+  imageRepositoryRef:
+    name: assistant-web
+  filterTags:
+    pattern: '^(?P<timestamp>[0-9]*)$'
+    extract: '$timestamp'
+  policy:
+    alphabetical:
+      order: asc

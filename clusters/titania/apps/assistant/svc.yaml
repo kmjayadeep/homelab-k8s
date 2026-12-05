@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: assistant-web
+  labels:
+    app.kubernetes.io/name: assistant-web
+    app.kubernetes.io/instance: assistant
+spec:
+  selector:
+    app: assistant-web
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
