@@ -1,0 +1,80 @@
+# Plan 0038 step 4. Wolf is scaled to 0 whenever an LLM holds the B60, so every rule here must stay
+# quiet then: they key on series that exist only while the pod runs, or on the Deployment asking
+# for a replica. Routing (Alertmanager config in Vault): warning goes to kagent-sre and Telegram,
+# info to Telegram only, without a kagent session.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: wolf
+  labels:
+    app.kubernetes.io/name: wolf
+    app.kubernetes.io/instance: wolf
+    app.kubernetes.io/component: monitoring
+spec:
+  groups:
+    - name: wolf
+      rules:
+        - alert: WolfContainerRestarted
+          # dind and tailscale are native sidecars, which kube-state-metrics reports as init containers.
+          expr: |
+            sum by (namespace, pod, container) (
+              increase(kube_pod_container_status_restarts_total{namespace="wolf"}[15m])
+              or increase(kube_pod_init_container_status_restarts_total{namespace="wolf"}[15m])
+            ) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Wolf container {{ $labels.container }} restarted"
+            description: "{{ $labels.container }} in {{ $labels.pod }} restarted in the last 15 minutes. A dind restart ends every running game; check `kubectl -n wolf logs {{ $labels.pod }} -c {{ $labels.container }} --previous`."
+        - alert: WolfOOMKill
+          # A game that outgrows the dind limit is usually killed by the kernel without the container
+          # restarting, so count cgroup OOM events rather than container exits.
+          expr: sum by (namespace, pod, container) (increase(container_oom_events_total{namespace="wolf", container!=""}[10m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Out-of-memory kill in Wolf container {{ $labels.container }}"
+            description: "The kernel killed a process in {{ $labels.container }} for memory in the last 10 minutes. In dind this is usually the game; its limit is 14 GiB."
+        - alert: WolfNotReady
+          # The portal asked for Wolf but it never came up: the B60 is idle and nobody can play.
+          expr: |
+            kube_deployment_spec_replicas{namespace="wolf", deployment="wolf"} > 0
+            and kube_deployment_status_replicas_available{namespace="wolf", deployment="wolf"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Wolf was switched on but is not ready"
+            description: "The wolf Deployment wants a replica but none has been available for 10 minutes. Check the pod events and the GPU portal state."
+        - alert: WolfStreamRelayed
+          # Remote play through a DERP relay works but adds latency; usually NAT on the remote side.
+          expr: sum by (namespace) (rate(tailscaled_outbound_bytes_total{namespace="wolf", path="derp"}[5m])) > 1e6
+          for: 5m
+          labels:
+            severity: info
+          annotations:
+            summary: "Remote Wolf stream is going through a Tailscale relay"
+            description: "Wolf has sent over 1 MB/s through DERP for 5 minutes. Expect extra latency; `tailscale ping wolf` from the client shows whether a direct path appears."
+    - name: b60
+      rules:
+        - alert: B60Hot
+          # Provisional threshold (plan 0038): idle is about 42 °C. Revisit after a few sessions of data.
+          expr: b60_temperature_celsius > 90
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "B60 package temperature {{ $value }} °C"
+            description: "The B60 has been above 90 °C for 10 minutes. Check the fan ({{ with query \"b60_fan_rpm\" }}{{ . | first | value }}{{ end }} rpm) and airflow in the host."
+        - alert: TitaniaGpuDiskFilling
+          # Games live on wolf-state on this disk, 20-110 GB each. The built-in node alerts fire only
+          # near 95 %, too late to uninstall a game calmly.
+          expr: |
+            (1 - node_filesystem_avail_bytes{job="node-exporter", mountpoint="/"} / node_filesystem_size_bytes{job="node-exporter", mountpoint="/"})
+            * on (instance) group_left (nodename) node_uname_info{nodename="titania-gpu"} > 0.85
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "titania-gpu root disk {{ $value | humanizePercentage }} used"
+            description: "Above 85 % for 30 minutes. Uninstall a finished game from Steam inside Wolf, or prune unused images."

@@ -9,6 +9,7 @@ resources:
 - ./helmrelease-prometheus.yaml
 - ./llama-cpp-prometheusrule.yaml
 - ./llama-cpp-grafana-dashboard.yaml
+- ./wolf-prometheusrule.yaml
 
 # loki
 - ./repo-grafana.yaml
