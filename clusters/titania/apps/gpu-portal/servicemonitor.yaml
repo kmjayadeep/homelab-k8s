@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gpu-stats
+  namespace: gpu-portal
+  labels:
+    app.kubernetes.io/name: gpu-stats
+    app.kubernetes.io/instance: gpu-portal
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gpu-stats
+      app.kubernetes.io/instance: gpu-portal
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
