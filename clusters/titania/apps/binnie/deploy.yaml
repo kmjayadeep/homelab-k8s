@@ -41,7 +41,7 @@ spec:
             - name: LLM_BASE_URL
               value: http://litellm.litellm.svc.cluster.local:4000
           envFrom:
-            # DATABASE_URL, AUTH_PASSWORD_HASH, SESSION_KEY, LLM_API_KEY
+            # DATABASE_URL, AUTH_PASSWORD_HASH, ADMIN_PASSWORD_HASH, SESSION_KEY, LLM_API_KEY
             - secretRef:
                 name: binnie-env
           securityContext:

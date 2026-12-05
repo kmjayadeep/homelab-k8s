@@ -5,7 +5,7 @@ Binnie, the personal assistant from the private `kmjayadeep/binnie` repository (
 - `deploy.yaml`: `binnie`, one replica with `Recreate` rollouts because migrations run at start-up. Distroless, non-root, read-only root filesystem, no service account token. `/readyz` checks the database; `/healthz` is liveness. Idle memory is about 15 MiB.
 - `external-secret.yaml`: namespaced `SecretStore` (Vault role `binnie`, defined in `homelab-iac`) and two ExternalSecrets:
   - `ghcr-secret-vault`: pull secret from `services/ghcr/binnie-pull`, used by the Deployment and the ImageRepository.
-  - `binnie-env`: `DATABASE_URL` (Helios PostgreSQL database `assistant` (not renamed), password from `services/postgresql/assistant`), `AUTH_PASSWORD_HASH` and `SESSION_KEY` from `apps/binnie/core`, `LLM_API_KEY` from `apps/litellm/binnie` (LiteLLM virtual key, alias `assistant`).
+  - `binnie-env`: `DATABASE_URL` (Helios PostgreSQL database `assistant` (not renamed), password from `services/postgresql/assistant`), `AUTH_PASSWORD_HASH`, `ADMIN_PASSWORD_HASH` and `SESSION_KEY` from `apps/binnie/core`, `LLM_API_KEY` from `apps/litellm/binnie` (LiteLLM virtual key, alias `assistant`).
 - `ing.yaml`: proxy buffering is off and the read timeout is 600 s, because chat replies stream as server-sent events.
 - `image-update.yaml` and `image-update-automation.yaml`: the binnie repo's `Image` workflow pushes `ghcr.io/kmjayadeep/binnie:<UTC YYYYmmddHHMMSS>` on every push to its `main`; Flux commits the newest tag here, the same way as taskplanner.
 
