@@ -26,6 +26,7 @@ configMapGenerator:
     - dashboards/postgres.json
     - dashboards/traefik.json
     - dashboards/vault.json
+    - dashboards/wolf.json
   options:
     labels:
       grafana_dashboard: "1"
