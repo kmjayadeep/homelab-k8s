@@ -129,7 +129,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (interface) (rate(container_network_transmit_bytes_total{namespace=\"wolf\", interface=~\"eth0|tailscale0\"}[1m])) * 8",
+          "expr": "sum by (interface) (rate(container_network_transmit_bytes_total{namespace=\"wolf\", interface=~\"eth0|tailscale0\"}[$__rate_interval])) * 8",
           "legendFormat": "{{interface}}",
           "range": true,
           "refId": "A",
@@ -571,7 +571,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"wolf\", container!=\"\", container!=\"POD\"}[2m]))",
+          "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"wolf\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
           "legendFormat": "{{container}}",
           "range": true,
           "refId": "A",
@@ -592,7 +592,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "Games run under the dind container, so their CPU counts there."
+      "description": "Wolf's own containers only. Steam and the games run in the host's /docker cgroup (dind sees the host cgroup tree), so they are not in these numbers; see the node memory panel."
     },
     {
       "type": "timeseries",
@@ -635,7 +635,8 @@
         },
         "overrides": []
       },
-      "options": {}
+      "options": {},
+      "description": "Wolf's own containers only. Games are outside the pod cgroup and outside the dind limit (2026-12-05 finding); see the node memory panel."
     },
     {
       "type": "timeseries",
@@ -712,6 +713,60 @@
         "wrapLogMessage": true
       },
       "description": "Lobby, container and controller events and errors. Pairing PIN lines are filtered out."
+    },
+    {
+      "type": "timeseries",
+      "title": "titania-gpu memory: node vs pods",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Node used (MemTotal - MemAvailable) against what pods account for. The gap while Wolf runs is mostly the game, which runs outside any pod cgroup and has no memory limit.",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 57
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "range": true,
+          "legendFormat": "node used",
+          "expr": "(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) and on(instance) node_uname_info{nodename=\"titania-gpu\"}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "range": true,
+          "legendFormat": "pods",
+          "expr": "sum(container_memory_working_set_bytes{node=\"titania-gpu\", container!=\"\", pod!=\"\"})"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "range": true,
+          "legendFormat": "node total",
+          "expr": "node_memory_MemTotal_bytes and on(instance) node_uname_info{nodename=\"titania-gpu\"}"
+        }
+      ]
     }
   ],
   "templating": {
