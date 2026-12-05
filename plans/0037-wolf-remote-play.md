@@ -1,6 +1,6 @@
 # Plan 0037: Play on Wolf over Tailscale, from outside and with friends
 
-- Status: Draft
+- Status: In progress
 - Owner: operator
 - Related ADR: [ADR 0010](../adrs/0010-wolf-game-streaming-b60.md) (amended by this plan: Wolf is no longer LAN-only)
 
@@ -78,4 +78,10 @@ Not done, by choice (trusted friends): port-level ACL rules, an egress NetworkPo
 
 ## Outcome
 
-Not started.
+In progress: steps 1 to 3 done; the friends profile (step 4), inviting a friend (step 5) and the docs (step 6) remain.
+
+Log:
+
+- 2026-12-05: step 1. `tag:wolf` added to `tagOwners` and to the existing `group:gaming` grant beside `tag:valheim` (friends get access the same way as for Valheim); OAuth client with only Keys → Auth Keys → Write for `tag:wolf`.
+- 2026-12-05: step 2. homelab-iac PR 169 merged and applied (role and policy `wolf`); the client secret was imported from `pass` through `import-tailscale-wolf-oauth.sh` without printing it. The ExternalSecret `tailscale-auth` is Ready with only `TS_AUTHKEY`.
+- 2026-12-05: step 3. PR 690 merged. The sidecar first ran without a key (the Secret was optional by design) and Wolf stayed up on the LAN. After the key synced and Wolf restarted (no active sessions), it joined as `wolf.jaguar-woodpecker.ts.net`, `100.64.33.53`, `tag:wolf`; state in `tailscale/` on `wolf-state`. `netcheck` from the pod: UDP yes, IPv4 mapping does not vary by destination, global IPv6 present. From a LAN PC the path went from DERP (Frankfurt) to direct within seconds, through the node's SNAT address. LAN `192.168.1.184:47989` kept answering. The operator streamed from a phone on mobile data over Tailscale with the existing pairing.
