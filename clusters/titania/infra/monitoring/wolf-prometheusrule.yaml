@@ -26,15 +26,6 @@ spec:
           annotations:
             summary: "Wolf container {{ $labels.container }} restarted"
             description: "{{ $labels.container }} in {{ $labels.pod }} restarted in the last 15 minutes. A dind restart ends every running game; check `kubectl -n wolf logs {{ $labels.pod }} -c {{ $labels.container }} --previous`."
-        - alert: WolfOOMKill
-          # A game that outgrows the dind limit is usually killed by the kernel without the container
-          # restarting, so count cgroup OOM events rather than container exits.
-          expr: sum by (namespace, pod, container) (increase(container_oom_events_total{namespace="wolf", container!=""}[10m])) > 0
-          labels:
-            severity: warning
-          annotations:
-            summary: "Out-of-memory kill in Wolf container {{ $labels.container }}"
-            description: "The kernel killed a process in {{ $labels.container }} for memory in the last 10 minutes. In dind this is usually the game; its limit is 14 GiB."
         - alert: WolfNotReady
           # The portal asked for Wolf but it never came up: the B60 is idle and nobody can play.
           expr: |
@@ -66,6 +57,15 @@ spec:
           annotations:
             summary: "B60 package temperature {{ $value }} °C"
             description: "The B60 has been above 90 °C for 10 minutes. Check the fan ({{ with query \"b60_fan_rpm\" }}{{ . | first | value }}{{ end }} rpm) and airflow in the host."
+        - alert: TitaniaGpuOOMKill
+          # Node-wide, not per container: games run in the host's /docker cgroup outside any pod
+          # (ADR 0010), so cgroup OOM events in the wolf namespace never see them. Also catches an LLM.
+          expr: increase(node_vmstat_oom_kill[10m]) > 0 and on (instance) node_uname_info{nodename="titania-gpu"}
+          labels:
+            severity: warning
+          annotations:
+            summary: "Out-of-memory kill on titania-gpu"
+            description: "The kernel killed a process for memory on titania-gpu in the last 10 minutes. While Wolf runs this is usually the game, which has no memory limit; check the dashboard's node-vs-pods memory panel and `dmesg` on the node."
         - alert: TitaniaGpuDiskFilling
           # Games live on wolf-state on this disk, 20-110 GB each. The built-in node alerts fire only
           # near 95 %, too late to uninstall a game calmly.

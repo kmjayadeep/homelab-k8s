@@ -91,13 +91,16 @@ spec:
             - dockerd
             - --host=unix:///run/dind/docker.sock
           resources:
-            # Games run as children of this container, so their CPU and memory count here.
+            # These cover dockerd and Wolf's helpers only. dind sees the host cgroup tree (privileged), so
+            # Steam and the games run in the host's /docker cgroup, outside this limit and the pod's
+            # accounting (found 2026-12-05, plan 0038). Kept that way on purpose: titania-gpu runs either
+            # Wolf or an LLM, never both, so a game may use the whole node (ADR 0010).
             requests:
               cpu: 2
               memory: 6Gi
             limits:
               cpu: 6
-              # With Wolf's 2Gi this matches ComfyUI's 16Gi on a node with about 20 GiB allocatable.
+              # Requests still reserve the node for Wolf while it runs, so nothing else schedules there.
               memory: 14Gi
           securityContext:
             # Docker-in-Docker needs it, and it is how the nested containers reach /dev/dri.
