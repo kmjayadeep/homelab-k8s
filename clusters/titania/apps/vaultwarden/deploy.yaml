@@ -30,10 +30,13 @@ spec:
       containers:
         - name: vaultwarden
           image: "vaultwarden/server:1.37.5"
+          # Requests equal limits: vaultwarden is a small, steady-state service, so a Burstable
+          # request one fifth of the limit only invited CPU throttling and memory-limit eviction
+          # under pressure. Guaranteed QoS keeps the pod's memory pinned at the 500Mi it can use.
           resources:
             requests:
-              cpu: 100m
-              memory: 100Mi
+              cpu: 200m
+              memory: 500Mi
             limits:
               cpu: 200m
               memory: 500Mi
