@@ -35,7 +35,7 @@ From 2026-11-25 to 2026-12-03 `local-first` fell back only to `openrouter/free` 
 | `deepseek-v4-flash` | `deepseek/deepseek-v4-flash` | Vault `services/deepseek/litellm` → `DEEPSEEK_API_KEY` (import with `../homelab-iac/vault-config/import-deepseek-litellm-key.sh`, stdin only) |
 | `deepseek-v4-pro` | `deepseek/deepseek-v4-pro` | same key |
 | `gemini-embedding-2` | `gemini/gemini-embedding-2` | Vault `services/gemini/litellm` → `GEMINI_API_KEY` |
-| `vision` | `gemini/gemini-2.5-flash` | same Gemini key; Binnie's food-photo logging. Photos leave the cluster to Google, and on the free tier Google may use them to improve its products |
+| `vision` | `gemini/gemini-3.5-flash-lite` | same Gemini key; Binnie's food-photo logging. Photos leave the cluster to Google, and on the free tier Google may use them to improve its products |
 | `whisper` | `groq/whisper-large-v3` (`mode: audio_transcription`) | Vault `services/groq/litellm` → `GROQ_API_KEY` (import with `../homelab-iac/vault-config/import-groq-litellm-key.sh`, stdin only); Binnie's voice input |
 
 Pricing and limits for these come from LiteLLM's built-in cost map; nothing is overridden. The DeepSeek entries were database-managed (Admin UI) until 2026-10-31. A database model with the same `model_name` as a Git entry is served as an extra deployment of the same group, so delete the Admin UI copies after the Git entries answer requests. The Anthropic and OpenRouter entries remain database-managed.

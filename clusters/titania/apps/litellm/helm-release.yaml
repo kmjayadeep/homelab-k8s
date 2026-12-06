@@ -133,11 +133,12 @@ spec:
             api_key: os.environ/GROQ_API_KEY
           model_info:
             mode: audio_transcription
-        # `vision`: image understanding for Binnie's food-photo logging, Gemini 2.5 Flash on the same
-        # Gemini API key as the embeddings entry above.
+        # `vision`: image understanding for Binnie's food-photo logging, Gemini 3.5 Flash-Lite on the same
+        # Gemini API key as the embeddings entry above. gemini-2.5-flash returns 404 for new keys, and
+        # gemini-3.5-flash timed out on this free-tier key (checked 2026-12-06).
         - model_name: vision
           litellm_params:
-            model: gemini/gemini-2.5-flash
+            model: gemini/gemini-3.5-flash-lite
             api_key: os.environ/GEMINI_API_KEY
         # DeepSeek (key from Vault services/deepseek/litellm, mapped to DEEPSEEK_API_KEY). Pricing, limits
         # and capabilities come from LiteLLM's cost map for the `deepseek/` provider. Moved here from the

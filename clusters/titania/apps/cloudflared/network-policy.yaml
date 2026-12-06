@@ -48,6 +48,14 @@ spec:
               - 172.16.0.0/12
               - 192.168.0.0/16
               - 100.64.0.0/10
+        # Cloudflare edge over IPv6; the pod (2001:cafe:42::/48) and service (2001:cafe:43::/48) ranges are excluded.
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - 2001:cafe:42::/48
+              - 2001:cafe:43::/48
+              - fc00::/7
+              - fe80::/10
       ports:
         - protocol: TCP
           port: 7844
