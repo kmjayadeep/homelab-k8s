@@ -254,13 +254,17 @@ spec:
               protocol: UDP
           resources:
             # Wolf itself only composites and encodes; the games are accounted to the dind sidecar.
+            # The 14Gi limit matches dind's (plan 0038): page cache created inside dind's mount
+            # namespace by unpacking game layers is charged to this pod, so an over-tight limit here
+            # makes the pressure invisible to the scheduler and to kubelet eviction (alert
+            # NodeMemoryHighUtilization on titania-gpu, 2026-12-06).
             requests:
               cpu: 500m
               memory: 512Mi
               gpu.intel.com/xe: 1
             limits:
               cpu: 2
-              memory: 2Gi
+              memory: 14Gi
               gpu.intel.com/xe: 1
           securityContext:
             # Wolf creates virtual gamepads, keyboards and mice through /dev/uinput and /dev/uhid
