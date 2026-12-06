@@ -36,7 +36,7 @@ The `idle-watcher` sidecar switches back to the previous entry after 30 minutes 
 
 ## Steam
 
-Steam runs under Gamescope, the other apps under Sway. Under Sway, Big Picture covered the screen and the EA app's login window opened behind it, so Mass Effect stayed at "authenticating" (PR 704).
+Steam and Lutris run under Gamescope, the other apps under Sway. Under Sway, Big Picture covered the screen and the EA app's login window opened behind it, so Mass Effect stayed at "authenticating" (PR 704). Lutris had the same problem: its full-screen gamepad UI took the screen back and hid installers and launchers. The Lutris image picks Gamescope by itself when the gamepad UI is on and `RUN_SWAY` is not set. Gamescope shows one window at a time, so the desktop Lutris window and installer dialogs open full screen, and there is no terminal in the stream; use `kubectl exec` through the `dind` container instead.
 
 Every session is a new container, so by default the hostname (which Wine reports as the Windows computer name) and the MAC address change each time, and the EA app asked to sign in every session. The Steam entry therefore sets `Hostname` to `wolf-steam` (PR 701) and the MAC `02:57:6f:6c:66:01` on the `bridge` endpoint (PR 709). With both, the sign-in is kept between sessions (verified 2026-12-05). The hostname alone was not enough. Check a session with `docker inspect` in the `dind` container.
 
