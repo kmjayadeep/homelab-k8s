@@ -53,6 +53,11 @@ spec:
           secretKeyRef:
             name: litellm-secrets-vault
             key: DEEPSEEK_API_KEY
+      - name: GROQ_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: litellm-secrets-vault
+            key: GROQ_API_KEY
       - name: STORE_MODEL_IN_DB
         value: "True"
       - name: NUM_WORKERS
@@ -120,6 +125,20 @@ spec:
             # Free tier: no charge; keep accounting at zero.
             input_cost_per_token: 0
             output_cost_per_token: 0
+        # `whisper`: speech-to-text for Binnie's voice input, Whisper Large v3 on Groq's free tier
+        # (key from Vault services/groq/litellm). Pricing comes from LiteLLM's cost map.
+        - model_name: whisper
+          litellm_params:
+            model: groq/whisper-large-v3
+            api_key: os.environ/GROQ_API_KEY
+          model_info:
+            mode: audio_transcription
+        # `vision`: image understanding for Binnie's food-photo logging, Gemini 2.5 Flash on the same
+        # Gemini API key as the embeddings entry above.
+        - model_name: vision
+          litellm_params:
+            model: gemini/gemini-2.5-flash
+            api_key: os.environ/GEMINI_API_KEY
         # DeepSeek (key from Vault services/deepseek/litellm, mapped to DEEPSEEK_API_KEY). Pricing, limits
         # and capabilities come from LiteLLM's cost map for the `deepseek/` provider. Moved here from the
         # Admin UI database on 2026-10-31 so routers and fallbacks can reference Git-managed entries.
