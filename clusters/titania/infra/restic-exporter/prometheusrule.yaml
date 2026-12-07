@@ -23,7 +23,9 @@ spec:
       labels:
         severity: critical
     - alert: ResticRefreshSlow
-      expr: sum by (repo) (rate(restic_repo_stats_fetch_duration_count[5m])) - sum by (repo) (rate(restic_repo_stats_fetch_duration_bucket{le="60"}[5m])) > 0
+      # The histogram bucket is in seconds; `le="60"` counts refreshes that finished within 60 s, so
+      # refreshes - bucket(le=60) is the rate of refreshes that took longer than 60 s.
+      expr: sum by (repo) (rate(restic_repo_stats_fetch_duration_seconds_count[5m])) - sum by (repo) (rate(restic_repo_stats_fetch_duration_seconds_bucket{le="60"}[5m])) > 0
       annotations:
         description: Restic stats for repo {{$labels.repo}} is taking more than 60seconds to complete. Probably there are too many snapshots.
         summary: Restic stats slow to refresh
