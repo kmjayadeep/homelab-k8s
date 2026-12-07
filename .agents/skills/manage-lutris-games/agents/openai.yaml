@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manage Lutris Games"
+  short_description: "Install, fix, rename and uninstall games in the Wolf Lutris app."
+  default_prompt: "Use $manage-lutris-games to install, configure, troubleshoot, add artwork to, or uninstall a game in the Wolf Lutris app, with per-game prefixes, backups, and approval before deletions."

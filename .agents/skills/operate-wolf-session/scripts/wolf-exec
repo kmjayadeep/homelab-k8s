@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Run a command inside the current Wolf app container (a Moonlight session), or list its windows.
+#
+#   wolf-exec [--app PREFIX] [--root] [--tty|--detach] -- CMD [ARG...]   run CMD in the app container
+#   wolf-exec [--app PREFIX] --windows                          list compositor windows
+#   wolf-exec --list                                            list running app containers
+#
+# PREFIX is the container name prefix from config/apps.toml (`name = '...'`), default WolfLutris.
+# Arguments reach the container unchanged (kubectl exec -> dind -> docker exec), so no nested
+# quoting is needed; use `-- sh -c '...'` for pipes and globs. Commands run as the app user
+# (uid 1000, `retro`) with the session's display variables unless --root is given. stdin is forwarded, so
+# `wolf-exec -- sh -c 'cat > /path' < localfile` copies a file in.
+#
+# --detach starts CMD in the background in the container and returns at once.
+# Set KUBECTL to pin a context, e.g. KUBECTL="kubectl --context titania".
+set -euo pipefail
+
+app=WolfLutris
+user=1000  # retro in the GoW app images; uid works where the name is missing
+tty=
+mode="exec"
+detach=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --app) app=$2; shift 2 ;;
+    --root) user=root; shift ;;
+    --tty) tty=t; shift ;;
+    --detach) detach=1; shift ;;
+    --windows) mode=windows; shift ;;
+    --list) mode=list; shift ;;
+    --) shift; break ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "wolf-exec: unknown option $1 (use -- before the command)" >&2; exit 2 ;;
+  esac
+done
+
+read -r -a kubectl <<<"${KUBECTL:-kubectl}"
+
+replicas=$("${kubectl[@]}" -n wolf get deploy wolf -o 'jsonpath={.status.readyReplicas}' 2>/dev/null || true)
+if [ "${replicas:-0}" -lt 1 ]; then
+  echo "wolf-exec: Wolf is not running (the GPU portal has the B60 elsewhere). Wake it from Moonlight (\"Wake PC\")." >&2
+  exit 3
+fi
+
+# shellcheck disable=SC2016  # expanded by the inner shells, not here
+# Runs in the dind container. $1 = name prefix, $2 = user, $3 = tty flag, rest = command.
+inner='
+set -e
+export DOCKER_HOST=unix:///run/dind/docker.sock
+prefix=$1 user=$2 flags=$3; shift 3
+if [ "$prefix" = "--list" ]; then docker ps --format "{{.Names}}\t{{.Status}}"; exit 0; fi
+c=$(docker ps --filter "name=^${prefix}" --format "{{.Names}}" | head -n1)
+if [ -z "$c" ]; then
+  echo "wolf-exec: no running container named ${prefix}*; start the app in Moonlight first." >&2
+  docker ps --format "  running: {{.Names}}" >&2
+  exit 4
+fi
+exec docker exec ${flags} -u "$user" \
+  -e XDG_RUNTIME_DIR=/run/user/wolf -e DISPLAY=:0 -e SWAYSOCK=/run/user/wolf/sway.socket \
+  "$c" "$@"
+'
+
+run() {
+  "${kubectl[@]}" -n wolf exec -i${tty} deploy/wolf -c dind -- sh -c "$inner" sh "$@"
+}
+
+case "$mode" in
+  list)
+    run --list "$user" -i ;;
+  exec)
+    [ $# -gt 0 ] || { echo "wolf-exec: no command given" >&2; exit 2; }
+    if [ -n "$detach" ]; then flags=-d; else flags=-i$tty; fi
+    run "$app" "$user" "$flags" "$@" ;;
+  windows)
+    # Sway: full tree, including untitled windows (installers often have no title).
+    # Gamescope: no Sway socket; fall back to the X11 client list.
+    rc=0
+    tree=$(run "$app" "$user" -i sh -c 'command -v swaymsg >/dev/null || exit 0; swaymsg -t get_tree 2>/dev/null || true' </dev/null) || rc=$?
+    [ "$rc" -eq 0 ] || exit "$rc"
+    if [ -n "$tree" ]; then
+      printf '%s' "$tree" | python3 -I -c '
+import json, sys
+def walk(n, ws=None):
+    if n.get("type") == "workspace":
+        ws = n.get("name")
+    if n.get("type") in ("con", "floating_con") and (n.get("pid") or n.get("name")):
+        cls = n.get("app_id") or (n.get("window_properties") or {}).get("class")
+        flags = [f for f, on in (("focused", n.get("focused")), ("visible", n.get("visible")),
+                 ("fullscreen", n.get("fullscreen_mode")), ("floating", n["type"] == "floating_con")) if on]
+        print("con_id=%-4s ws=%-6s class=%-24s title=%-40r %s"
+              % (n["id"], ws or "-", cls or "-", n.get("name"), " ".join(flags)))
+    for c in n.get("nodes", []) + n.get("floating_nodes", []):
+        walk(c, ws)
+print("compositor: sway")
+walk(json.load(sys.stdin))'
+    else
+      echo "compositor: gamescope (or no sway socket); X11 clients:"
+      # shellcheck disable=SC2016
+      run "$app" "$user" -i sh -c '
+        ids=$(xprop -root _NET_CLIENT_LIST 2>/dev/null | grep -o "0x[0-9a-f]*" || true)
+        [ -n "$ids" ] || { echo "  (none)"; exit 0; }
+        for w in $ids; do
+          printf "  %s " "$w"; xprop -id "$w" WM_CLASS WM_NAME 2>/dev/null | tr "\n" " "; echo
+        done' </dev/null
+    fi ;;
+esac
