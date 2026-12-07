@@ -28,6 +28,15 @@ Mounts in an app's `mounts` are paths inside the dind sidecar. Only paths mounte
 
 Lutris sees the TrueNAS folder `truenas.cosmos.cboxlab.com:/mnt/main/downloads` read-write at `/downloads`. It is an NFS volume on the pod, so the export must exist and allow titania-gpu before the pod starts; if it is missing or TrueNAS is down, the pod stays in `ContainerCreating`. Files are written as the app user (`retro`, uid 1000), so the dataset must let that uid write.
 
+## Operating sessions and Lutris
+
+Two agent skills hold the procedures: [`operate-wolf-session`](../../../../.agents/skills/operate-wolf-session/SKILL.md) (reaching a live session's container, hidden windows, progress checks, what ends a session) with its `scripts/wolf-exec` helper, and [`manage-lutris-games`](../../../../.agents/skills/manage-lutris-games/SKILL.md) (installs, prefixes, crash triage, artwork, uninstalls). Facts worth knowing without them:
+
+- The stream resolution is whatever the Moonlight client asks for. Wolf passes it to the app as `GAMESCOPE_WIDTH`/`HEIGHT`/`REFRESH`, so a game cannot offer more. Change it in Moonlight on that device and restart the app.
+- Lutris's D3D Extras (on by default) replaces Wine's DirectX helper DLLs with symlinks that fail to load under Proton; games then exit within seconds with "did it crash?". Set `wine: d3d_extras: false` for the game.
+- Lutris's "Add Game" form can drop the Wine prefix, and umu then installs into the shared `~/Games/umu/umu-default`. Check that the entry's yml has a `prefix:` line.
+- The app containers cannot loop-mount disc images. Extract them into the downloads share first.
+
 ## Waking and idle switch-back
 
 [Plan 0035](../../../../plans/0035-gpu-quick-switch.md). In Moonlight, pick the offline Wolf host and choose "Wake PC". The `wolf-waker` pod in `gpu-portal` hears the magic packet for `WOLF_INTERNAL_MAC` on udp/47009 and switches the B60 to Wolf, but only away from an LLM entry. Wolf is up about a minute later. If you change `WOLF_INTERNAL_MAC`, change `WAKE_MAC` in `../gpu-portal/waker.yaml` too, and have clients fetch the host once while it is online.

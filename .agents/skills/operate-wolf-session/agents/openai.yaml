@@ -1,0 +1,4 @@
+interface:
+  display_name: "Operate Wolf Session"
+  short_description: "Reach a live Wolf streaming session, raise hidden windows, check progress."
+  default_prompt: "Use $operate-wolf-session to find the current Wolf app container, inspect its processes and windows, raise hidden or untitled windows, and explain what ends or limits the session."
