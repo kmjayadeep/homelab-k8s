@@ -44,7 +44,7 @@ spec:
         # before Wolf starts; a missing config.toml is left for Wolf to create. A non-zero exit
         # (unparsable file, invalid seed) leaves config.toml untouched and keeps Wolf from starting.
         - name: wolf-config
-          image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
           command: ["python3", "/opt/wolf-config/merge.py", "/etc/wolf/cfg/config.toml", "/opt/wolf-config/apps.toml"]
           env:
             - name: PYTHONPATH
@@ -303,7 +303,7 @@ spec:
         # and nothing downloading. It shares only the pod network namespace; unlike wolf and dind
         # it is unprivileged and mounts nothing of Wolf's.
         - name: idle-watcher
-          image: python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+          image: python:3.15.2-alpine@sha256:5958ff510401d845cd39ae2c4a56503425026b4a9b344d86df5454918adbee79
           command: ["python3", "/opt/wolf-idle/idle_watcher.py"]
           env:
             - name: PYTHONDONTWRITEBYTECODE
