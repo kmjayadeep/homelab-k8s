@@ -2,6 +2,8 @@
 
 LiteLLM is the only entry point to local models. Clients (Open WebUI, OpenClaw, Pi, kagent) use `https://litellm.cosmos.cboxlab.com` or the in-cluster Service with LiteLLM keys. The inference servers in `llm-serving` have no authentication and no Ingress. No NetworkPolicy restricts them, so any in-cluster pod can still reach them directly.
 
+Public access through the Cloudflare Tunnel is prepared but not switched on: the connector may reach LiteLLM's port, and the hostname and edge rules are added by hand. See [the cloudflared README](../cloudflared/README.md#litellm).
+
 ## Current model
 
 | LiteLLM name | Backend Service | Model | Limits |
