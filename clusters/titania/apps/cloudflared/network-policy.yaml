@@ -1,5 +1,5 @@
 # The tunnel's routes live in the Cloudflare dashboard, so the cluster limits what the connector
-# can reach: DNS, Binnie's port, and the public internet (Cloudflare edge on 7844, API on 443).
+# can reach: DNS, Binnie's port, LiteLLM's port, and the public internet (Cloudflare edge on 7844, API on 443).
 # A route added in the dashboard to any other in-cluster service fails until it is allowed here.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -40,6 +40,19 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    # LiteLLM, for the public API hostname (README "LiteLLM"). The rule matches the pods behind the
+    # Service. It selects on the Helm release label only; the chart's `app.kubernetes.io/name` value
+    # was not checked against the live pods.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: litellm
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: litellm
+      ports:
+        - protocol: TCP
+          port: 4000
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
