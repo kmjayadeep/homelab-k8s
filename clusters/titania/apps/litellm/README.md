@@ -4,6 +4,14 @@ LiteLLM is the only entry point to local models. Clients (Open WebUI, OpenClaw, 
 
 Public access through the Cloudflare Tunnel is prepared but not switched on: the connector may reach LiteLLM's port, and the hostname and edge rules are added by hand. See [the cloudflared README](../cloudflared/README.md#litellm).
 
+## Admin UI login
+
+Sign in to `/ui` as a database user with the `proxy_admin` role. `general_settings.disable_env_credential_login` turns off the built-in login (`admin` with the master key), so the master key is never typed into a browser and a leaked or guessed master key does not open the UI. It remains the root API key: keep it in Vault (`apps/litellm/core`) and use it only from inside the pod (see "Alias drift").
+
+- Create or reset admins in the UI under Internal Users while signed in as an admin.
+- Locked out (no admin user, or a lost password): revert the setting in Git, sign in once with the master key, fix the user, and restore the setting.
+- Check after a change: a login with `admin` and the master key must be rejected with 401. If it is accepted, the running LiteLLM version does not know the setting.
+
 ## Current model
 
 | LiteLLM name | Backend Service | Model | Limits |
