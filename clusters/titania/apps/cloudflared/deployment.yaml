@@ -1,5 +1,5 @@
 # Outbound-only connector for the Cloudflare Tunnel `titania`. Public hostnames and their
-# in-cluster targets are configured in the Zero Trust dashboard (README).
+# in-cluster targets are managed in homelab-iac/cloudflare (Terraform; see README).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

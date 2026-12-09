@@ -1,6 +1,6 @@
-# The tunnel's routes live in the Cloudflare dashboard, so the cluster limits what the connector
+# The tunnel's routes live in homelab-iac/cloudflare (Terraform), so the cluster limits what the connector
 # can reach: DNS, Binnie's port, LiteLLM's port, and the public internet (Cloudflare edge on 7844, API on 443).
-# A route added in the dashboard to any other in-cluster service fails until it is allowed here.
+# A route added there to any other in-cluster service fails until it is allowed here.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
