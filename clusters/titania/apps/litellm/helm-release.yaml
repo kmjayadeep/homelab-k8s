@@ -188,6 +188,10 @@ spec:
         master_key: os.environ/PROXY_MASTER_KEY
         database_connection_pool_limit: 2
         disable_master_key_return: true
+        # The UI login no longer accepts `admin` with the master key (or UI_USERNAME/UI_PASSWORD); only
+        # database users can sign in. A proxy_admin user with a password must exist before this is
+        # merged, or nobody can log in (README "Admin UI login"). The master key still works as an API key.
+        disable_env_credential_login: true
         # Spend logs are most of Helios Postgres and its hourly dump. Daily rollups are kept.
         maximum_spend_logs_retention_period: "30d"
       # kagent agents on the A2A gateway (README "kagent agents"). kagent's cards report protocol 0.3.
