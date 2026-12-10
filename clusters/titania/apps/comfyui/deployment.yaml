@@ -37,7 +37,7 @@ spec:
           effect: NoSchedule
       initContainers:
         - name: model-download
-          image: curlimages/curl@sha256:3b8fde20978e330b401837f24b871ebe2c8d14ff7f07b87990bcd832588a1a75
+          image: curlimages/curl@sha256:dfbd2ed6ce77105eeb4d1311db1b852c8263bc77d14f69bc1324002f1bbfee3a
           command:
             - sh
           args:
