@@ -83,7 +83,7 @@ spec:
         # k3s has none. This native sidecar is a Docker daemon private to the pod: it lives in the
         # pod network namespace, so its bridge and iptables rules never touch the node's.
         - name: dind
-          image: docker:29.10.1-dind@sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588fda21846f324141f
+          image: docker:29.10.2-dind@sha256:eb37f58646a901dc7727cf448cae36daaefaba79de33b5058dab79aa4c04aefb
           restartPolicy: Always
           # Naming "dockerd" explicitly matters: with no arguments the image entrypoint also opens
           # the Docker API on TCP 2375/2376. The socket below is the only listener.
