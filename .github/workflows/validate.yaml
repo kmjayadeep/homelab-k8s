@@ -5,6 +5,7 @@ on:
     paths:
       - "clusters/**"
       - ".github/workflows/validate.yaml"
+      - ".github/scripts/**"
 
 permissions:
   contents: read
@@ -57,3 +58,26 @@ jobs:
           done
           echo "::endgroup::"
           exit $rc
+
+  image-platforms:
+    # A pinned digest must contain an image the nodes can run. On 2026-12-11 Renovate
+    # pinned docker:29.10.2-dind to an image index with no manifests (pinned while
+    # Docker Hub was still publishing the tag), and the Wolf pod sat in ImagePullBackOff.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Check that digest-pinned images added by this PR have a linux/amd64 image
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # Only references on added lines, so an upstream deleting an old digest
+          # does not fail unrelated PRs.
+          git diff -U0 "$BASE_SHA" HEAD -- clusters \
+            | grep '^+' \
+            | { grep -oE '[A-Za-z0-9./_:-]+@sha256:[a-f0-9]{64}' || true; } \
+            | sort -u \
+            | .github/scripts/check-image-platforms.sh

@@ -36,6 +36,12 @@
       "addLabels": ["helm-chart"]
     },
     {
+      "description": "Docker Hub images: let a tag settle before pinning its digest. On 2026-12-11 docker:29.10.2-dind was pinned about 2h after the push, to an image index with no manifests, and Wolf went into ImagePullBackOff. Only Docker Hub publishes release timestamps; other registries would stay pending forever under timestamp-required, so only names without a registry host (or with docker.io) are matched",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["/^[^./]+(/[^/]+)?$/", "docker.io/**", "index.docker.io/**"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
       "description": "Major chart bumps wait for approval on the Dependency Dashboard",
       "matchManagers": ["flux"],
       "matchUpdateTypes": ["major"],
