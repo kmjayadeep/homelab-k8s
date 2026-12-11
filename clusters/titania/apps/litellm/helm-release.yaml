@@ -109,6 +109,12 @@ spec:
             max_parallel_requests: 1
             stream_timeout: 120
           model_info: *local-model-info
+        # `private`: Binnie's Private chats (local only). Its own entry rather than an alias so it shows in
+        # /v1/models, which Binnie checks before offering the tier. Same backend as `sensitive`: no limits,
+        # no fallback, nothing leaves the cluster.
+        - model_name: private
+          litellm_params: *local-backend
+          model_info: *local-model-info
         # Google Gemini Embedding 2 on the Gemini API free tier (key from Vault services/gemini/litellm).
         # Used for kagent agent memory; 768 dimensions matches kagent's vector store. rpm/tpm stay under the
         # free tier's reported limits (100 RPM, 30K TPM) so LiteLLM queues instead of getting 429s.
@@ -157,6 +163,12 @@ spec:
             api_key: os.environ/DEEPSEEK_API_KEY
             reasoning_effort: none
         - model_name: deepseek-v4-pro
+          litellm_params:
+            model: deepseek/deepseek-v4-pro
+            api_key: os.environ/DEEPSEEK_API_KEY
+        # `smart`: Binnie's Smart chats, the stronger cloud model (DeepSeek V4 Pro, same key). Its own entry,
+        # not an alias, so it shows in /v1/models. Point it elsewhere here to change what Smart means.
+        - model_name: smart
           litellm_params:
             model: deepseek/deepseek-v4-pro
             api_key: os.environ/DEEPSEEK_API_KEY
