@@ -70,7 +70,7 @@ spec:
                   subPath: restore
           containers:
             - name: restore-drill
-              image: pgvector/pgvector:0.8.7-pg16
+              image: pgvector/pgvector:1.0.0-pg16
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/bash
