@@ -39,7 +39,7 @@ Two agent skills hold the procedures: [`operate-wolf-session`](../../../../.agen
 
 ## Waking and idle switch-back
 
-[Plan 0035](../../../../plans/0035-gpu-quick-switch.md). In Moonlight, pick the offline Wolf host and choose "Wake PC". The `wolf-waker` pod in `gpu-portal` hears the magic packet for `WOLF_INTERNAL_MAC` on udp/47009 and switches the B60 to Wolf, but only away from an LLM entry. Wolf is up about a minute later. If you change `WOLF_INTERNAL_MAC`, change `WAKE_MAC` in `../gpu-portal/waker.yaml` too, and have clients fetch the host once while it is online.
+[Plan 0035](../../../../plans/0035-gpu-quick-switch.md). In Moonlight, pick the offline Wolf host and choose "Wake PC". The `wolf-waker` pod in `gpu-portal` hears the magic packet for `WOLF_INTERNAL_MAC` on udp/9 (Moonlight TV on webOS and Tizen sends only there) and udp/47009 and switches the B60 to Wolf, but only away from an LLM entry. Wolf is up about a minute later. If you change `WOLF_INTERNAL_MAC`, change `WAKE_MAC` in `../gpu-portal/waker.yaml` too, and have clients fetch the host once while it is online.
 
 The `idle-watcher` sidecar switches back to the previous entry after 30 minutes with less than 32 KiB/s on the pod network. Quit the app in Moonlight or leave it: either way the GPU goes back. A game left running is killed without saving. Streams over the tailnet (plan 0037) leave `eth0` as WireGuard traffic and count as activity; Tailscale's own keepalives stay far below the threshold. Wake-on-LAN works only on the LAN, so a remote player cannot wake Wolf. Logs: `kubectl -n wolf logs deploy/wolf -c idle-watcher` and `kubectl -n gpu-portal logs deploy/wolf-waker`.
 
