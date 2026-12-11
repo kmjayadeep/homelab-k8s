@@ -3,6 +3,18 @@
   "extends": [
     "config:recommended"
   ],
+  "description": "Quiet by default: Monday-morning batches, majors behind Dependency Dashboard approval, security fixes immediately",
+  "timezone": "UTC",
+  "schedule": ["* 0-6 * * 1"],
+  "minimumReleaseAge": "3 days",
+  "prConcurrentLimit": 5,
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "dependencyDashboardApproval": false,
+    "addLabels": ["security"]
+  },
+  "osvVulnerabilityAlerts": true,
   "kubernetes": {
     "managerFilePatterns": ["/clusters/.+\\.yaml$/"]
   },
@@ -25,6 +37,42 @@
       "matchPackageNames": ["ghcr.io/fluxcd/*"],
       "groupName": "fluxcd controllers",
       "groupSlug": "fluxcd-controllers"
+    },
+    {
+      "description": "Every non-major image bump lands in one weekly PR whose body lists each update with release notes, so new features stay visible without a PR per bump",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "container images (non-major)",
+      "groupSlug": "images-non-major"
+    },
+    {
+      "description": "Fast-moving utility images (CLI tools, CronJob helpers, base images) release several times a week; collect them into one PR a month",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["amazon/aws-cli", "curlimages/curl", "alpine/git", "docker", "python", "restic/restic"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "utility images",
+      "groupSlug": "utility-images",
+      "schedule": ["* 0-6 1 * *"]
+    },
+    {
+      "description": "Digest-only refreshes of rolling tags have no changelog to read: automerge once CI passes (the Wolf rules below switch this off again)",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["digest"],
+      "automerge": true
+    },
+    {
+      "description": "Patch-level chart bumps go out as one weekly PR; critical-infra charts keep their own PRs",
+      "matchManagers": ["flux"],
+      "matchUpdateTypes": ["patch"],
+      "matchPackageNames": ["!cilium", "!longhorn", "!vault", "!external-secrets", "!cert-manager", "!ingress-nginx"],
+      "groupName": "helm charts (patch)",
+      "groupSlug": "helm-patch"
+    },
+    {
+      "description": "Majors always get their own PR so breaking changes and big features stay visible, opened after a tick on the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "addLabels": ["major"]
     },
     {
       "description": "Helm charts: one PR per minor step, no automerge, let releases settle first",
