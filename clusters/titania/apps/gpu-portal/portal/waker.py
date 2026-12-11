@@ -2,8 +2,9 @@
 """Wolf waker: switches the B60 to Wolf when Moonlight sends Wake-on-LAN (plan 0035).
 
 Wolf advertises WOLF_INTERNAL_MAC to Moonlight. When the host is offline, Moonlight's "Wake PC"
-broadcasts a magic packet for that MAC to UDP 9 and 47009, among others. This process runs on the
-host network so it receives the broadcast on 47009 (unprivileged), and on a match it calls the
+broadcasts a magic packet for that MAC. Moonlight-qt, Android and iOS send to UDP 9 and 47009, among
+others; Moonlight TV (webOS, Tizen) sends only to 255.255.255.255 on UDP 9. This process runs on
+the host network and listens on every port in WAKE_PORTS (default 9 and 47009), and on a match it calls the
 portal's own switch_to("wolf"). It imports app.py from the same ConfigMap, so the switch follows
 exactly the portal's rules: refused while Flux is suspended or another switch runs, and recorded
 with the last-good annotation that the Wolf idle watcher switches back to.
@@ -13,13 +14,14 @@ magic packet never interrupts an image job on ComfyUI. Standard library only.
 """
 import logging
 import os
+import select
 import socket
 import time
 import urllib.error
 
 import app
 
-PORT = int(os.environ.get("WAKE_PORT", "47009"))
+PORTS = [int(p) for p in os.environ.get("WAKE_PORTS", "9,47009").split(",") if p.strip()]
 TARGET = os.environ.get("WAKE_TARGET", "wolf")
 COOLDOWN_SECONDS = int(os.environ.get("WAKE_COOLDOWN_SECONDS", "300"))
 WAKE_FROM_KINDS = {k.strip() for k in os.environ.get("WAKE_FROM_KINDS", "LLM").split(",") if k.strip()}
@@ -93,19 +95,19 @@ def touch(path):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     waker = Waker(parse_mac(os.environ["WAKE_MAC"]))
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind(("0.0.0.0", PORT))
-    sock.settimeout(SOCKET_TIMEOUT)
-    log.info("listening on udp/%d for %s; wakes %s from kinds %s", PORT, os.environ["WAKE_MAC"], TARGET, sorted(WAKE_FROM_KINDS))
+    sockets = []
+    for port in PORTS:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("0.0.0.0", port))
+        sockets.append(sock)
+    log.info("listening on udp/%s for %s; wakes %s from kinds %s", ",".join(map(str, PORTS)), os.environ["WAKE_MAC"], TARGET, sorted(WAKE_FROM_KINDS))
     while True:
         touch(HEARTBEAT)
-        try:
+        readable, _, _ = select.select(sockets, [], [], SOCKET_TIMEOUT)
+        for sock in readable:
             data, (address, _port) = sock.recvfrom(1024)
-        except socket.timeout:
-            continue
-        waker.handle(data, address)
-
+            waker.handle(data, address)
 
 if __name__ == "__main__":
     main()

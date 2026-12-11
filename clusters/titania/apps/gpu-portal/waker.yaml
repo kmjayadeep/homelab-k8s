@@ -21,7 +21,7 @@ spec:
   # (rbac.yaml), so it can do no more than the portal can.
   replicas: 1
   strategy:
-    # Only one process should hold udp/47009 on a node.
+    # Only one process should hold udp/9 and udp/47009 on a node.
     type: Recreate
   selector:
     matchLabels:
@@ -36,13 +36,16 @@ spec:
       serviceAccountName: wolf-waker
       # LAN broadcasts reach node interfaces only, not pod interfaces. Every node is on
       # 192.168.1.0/24, so any node that schedules it hears the broadcast. NetworkPolicies do not
-      # apply to host-network pods; the pod listens on udp/47009 only.
+      # apply to host-network pods; the pod listens on udp/9 and udp/47009 only.
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 65534
-        runAsGroup: 65534
+        # Root only to bind udp/9: Kubernetes gives an added capability to a non-root user's
+        # permitted set but not its effective set, so NET_BIND_SERVICE below needs uid 0. Every
+        # other capability is dropped and the root filesystem is read-only.
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -60,9 +63,9 @@ spec:
             # reports to Moonlight and Moonlight puts in the magic packet. Keep the two in step.
             - name: WAKE_MAC
               value: "bc:24:11:cf:95:5c"
-            # Moonlight sends to 9 (privileged) and 47009 (meant for unprivileged listeners).
-            - name: WAKE_PORT
-              value: "47009"
+            # Moonlight TV (webOS, Tizen) broadcasts to udp/9 only; the other clients also try 47009.
+            - name: WAKE_PORTS
+              value: "9,47009"
             # Only an LLM may be interrupted; a magic packet never stops ComfyUI mid-job.
             - name: WAKE_FROM_KINDS
               value: LLM
@@ -74,6 +77,9 @@ spec:
               value: /tmp/heartbeat
           ports:
             - name: wol
+              containerPort: 9
+              protocol: UDP
+            - name: wol-moonlight
               containerPort: 47009
               protocol: UDP
           resources:
@@ -89,6 +95,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+              add:
+                - NET_BIND_SERVICE
           # The main loop rewrites the heartbeat at least every 30 s (socket timeout).
           readinessProbe:
             exec:
