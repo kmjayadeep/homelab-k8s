@@ -22,6 +22,10 @@ spec:
             claimName: whisparr-downloads-nfs
       containers:
       - name: whisparr
+        # No ImagePolicy on purpose, unlike the other Servarr apps here: ghcr.io/hotio/whisparr
+        # publishes no nightly-<semver> tags (only v3-<gitsha>, v3-develop-<sha> and
+        # v3-<semver>-release.<n>), so a filterTags/semver policy would never match and the
+        # torrents ImageUpdateAutomation could not move this pin. Bump the tag by hand.
         image: ghcr.io/hotio/whisparr:v3-a005da5
         env:
         - name: PUID
