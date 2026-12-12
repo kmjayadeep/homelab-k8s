@@ -3,6 +3,13 @@ kind: HelmRelease
 metadata:
   name: reloader
   namespace: reloader
+  annotations:
+    # Force a re-reconcile after the HelmRelease went Stalled on 2026-12-12T15:10:21Z when the
+    # upgrade to reloader@2.2.21 failed because the `nightshift` namespace was mid-creation:
+    #   "server-side apply failed for object nightshift/reloader-role ...: namespaces "nightshift" not found"
+    # RetriesExceeded stops Flux from retrying until the spec changes. The namespace now exists and
+    # is Active, so this annotation triggers a fresh upgrade, which now succeeds (plan 0038 context).
+    reconcile.fluxcd.io/forceAt: "2026-12-12T15:20:00Z"
 spec:
   interval: 1h
   chart:
