@@ -25,6 +25,7 @@ spec:
         - glance
         - kagent
         - litellm
+        - nightshift
         - open-webui
         - otpcloud
         - taskplanner

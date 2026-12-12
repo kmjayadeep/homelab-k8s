@@ -1,0 +1,23 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: nightshift
+spec:
+  image: ghcr.io/kmjayadeep/nightshift
+  interval: 5m
+  secretRef:
+    name: ghcr-secret-vault
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: nightshift
+spec:
+  imageRepositoryRef:
+    name: nightshift
+  filterTags:
+    pattern: '^(?P<timestamp>[0-9]*)$'
+    extract: '$timestamp'
+  policy:
+    alphabetical:
+      order: asc
