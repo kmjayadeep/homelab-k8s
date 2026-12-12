@@ -1,0 +1,94 @@
+# Nightshift core: one Go process runs the API, the pipeline worker (River)
+# and serves the PWA. Build steps run as child processes (the Pi runner), so
+# the work volume holds mirrors, worktrees and build caches. Migrations run
+# at start-up: one replica, Recreate rollouts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nightshift
+  labels:
+    app: nightshift
+    app.kubernetes.io/name: nightshift
+    app.kubernetes.io/instance: nightshift
+  annotations:
+    secret.reloader.stakater.com/reload: nightshift-env
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nightshift
+  template:
+    metadata:
+      labels:
+        app: nightshift
+        app.kubernetes.io/name: nightshift
+        app.kubernetes.io/instance: nightshift
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-secret-vault
+      containers:
+        - name: core
+          image: ghcr.io/kmjayadeep/nightshift:20261212072027 # {"$imagepolicy": "nightshift:nightshift"}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: LLM_BASE_URL
+              value: http://litellm.litellm.svc.cluster.local:4000
+            # Overnight window for model work, in TZ (default Europe/Zurich).
+            - name: SHIFT
+              value: "22:00-07:00"
+          envFrom:
+            # DATABASE_URL, AUTH_PASSWORD_HASH, SESSION_KEY, LLM_API_KEY, GITHUB_TOKEN
+            - secretRef:
+                name: nightshift-env
+          volumeMounts:
+            - name: work
+              mountPath: /var/lib/nightshift
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          # Go and pnpm builds run inside this container, hence the limits.
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "4Gi"
+              cpu: "4"
+      volumes:
+        - name: work
+          persistentVolumeClaim:
+            claimName: nightshift-work
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi

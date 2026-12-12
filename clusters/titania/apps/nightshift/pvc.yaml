@@ -1,0 +1,16 @@
+# Git mirrors, task worktrees, Pi sessions and the shared Go/pnpm caches.
+# Everything here can be rebuilt from GitHub, so local-path is enough.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nightshift-work
+  labels:
+    app.kubernetes.io/name: nightshift
+    app.kubernetes.io/instance: nightshift
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 30Gi

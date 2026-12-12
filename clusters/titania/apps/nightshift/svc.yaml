@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: nightshift
+  labels:
+    app.kubernetes.io/name: nightshift
+    app.kubernetes.io/instance: nightshift
+spec:
+  selector:
+    app: nightshift
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
