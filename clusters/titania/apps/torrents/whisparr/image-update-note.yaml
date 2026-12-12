@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whisparr
+spec:
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: whisparr
+  template:
+    metadata:
+      labels:
+        app: whisparr
+    spec:
+      volumes:
+        - name: whisparr-config
+          persistentVolumeClaim:
+            claimName: whisparr-config
+        - name: nfs-downloads
+          persistentVolumeClaim:
+            claimName: whisparr-downloads-nfs
+      containers:
+      - name: whisparr
+        # No ImagePolicy on purpose: unlike the other Servarr apps here, ghcr.io/hotio/whisparr
+        # publishes no nightly-<semver> tags (only v3-<gitsha>, v3-develop-<sha> and
+        # v3-<semver>-release.<n>), so a filterTags/semver policy would never match and
+        # ImageUpdateAutomation could not move this pin. Bump the tag by hand.
+        image: ghcr.io/hotio/whisparr:v3-a005da5
