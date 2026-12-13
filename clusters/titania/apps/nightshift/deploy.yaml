@@ -38,7 +38,7 @@ spec:
         - name: ghcr-secret-vault
       containers:
         - name: core
-          image: ghcr.io/kmjayadeep/nightshift:20261212170131 # {"$imagepolicy": "nightshift:nightshift"}
+          image: ghcr.io/kmjayadeep/nightshift:20261213181735 # {"$imagepolicy": "nightshift:nightshift"}
           ports:
             - name: http
               containerPort: 8080
