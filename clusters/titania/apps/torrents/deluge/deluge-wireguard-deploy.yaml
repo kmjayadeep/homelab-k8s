@@ -36,6 +36,13 @@ spec:
       initContainers:
       - name: copy-vpn-config
         image: busybox
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
         volumeMounts:
         - name: wireguard-config
           mountPath: /vpn
@@ -74,6 +81,27 @@ spec:
           privileged: true
           capabilities:
             add: ["NET_ADMIN"]
+        ports:
+        - name: http
+          containerPort: 8112
+          protocol: TCP
+        # The image's s6 init starts the VPN first and the Deluge Web UI only once the tunnel is up, so a
+        # TCP check on 8112 is a real readiness signal (the Service and Ingress route this port).
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        # Generous thresholds: no probe can tell an outage of the Docker host from a WireGuard re-handshake.
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 120
+          periodSeconds: 30
+          timeoutSeconds: 3
+          failureThreshold: 6
         volumeMounts:
         - name: wireguard-rw
           mountPath: /config/wireguard
