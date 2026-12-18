@@ -3,6 +3,9 @@ kind: Node
 metadata:
   name: titania-worker1
   namespace: longhorn-system
+  annotations:
+    # Never let Flux delete a Longhorn Node object if this file is removed.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   allowScheduling: true
   # Was 95053889126 (95 GiB / 30%) until now and only ever existed live, so it

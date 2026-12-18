@@ -3,6 +3,9 @@ kind: Node
 metadata:
   name: titania-master
   namespace: longhorn-system
+  annotations:
+    # Never let Flux delete a Longhorn Node object if this file is removed.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   allowScheduling: true
   # Git-managed Node CR so the per-disk storageReserved is declared state, not
