@@ -44,3 +44,24 @@ spec:
       port: 48200
       targetPort: audio
       protocol: UDP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wolf-pairing
+  labels:
+    app.kubernetes.io/name: wolf
+    app.kubernetes.io/instance: wolf
+    app.kubernetes.io/component: pairing
+    app.kubernetes.io/part-of: wolf
+spec:
+  # The pairing sidecar, for the GPU portal only. Never on the LoadBalancer above, which is on the LAN.
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: wolf
+    app.kubernetes.io/instance: wolf
+  ports:
+    - name: pairing
+      port: 8090
+      targetPort: pairing
+      protocol: TCP

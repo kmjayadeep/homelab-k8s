@@ -43,12 +43,25 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; border: 1px solid var(--accent); border-radius: 6px; padding: 12px; }
+  .pair form { display: flex; gap: 8px; }
+  .pair input { font: 600 18px ui-monospace, Menlo, monospace; width: 7.5em; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); letter-spacing: .15em; }
+  .pair input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pair .msg { grid-column: 1 / -1; font-size: 14px; }
+  @media (max-width: 560px) { .pair { grid-template-columns: 1fr; } }
   @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
 <main>
   <h1>B60 Control</h1>
+  <div class="panel" id="pairing" hidden>
+    <div>
+      <div class="eyebrow">Moonlight pairing</div>
+      <p class="d">Type the PIN Moonlight shows on that device.</p>
+    </div>
+    <div class="configs" id="pairs" aria-live="polite"></div>
+  </div>
   <div class="panel">
     <div class="now">
       <div>
@@ -73,6 +86,8 @@
   const gib = (b) => (b / 1024 ** 3).toFixed(1);
   const PILLS = { ready: ["good", "Ready"], switching: ["warn", "Switching"], failed: ["bad", "Failed"], unknown: ["unknown", "Unknown"] };
   let state = null, confirming = null, error = null, posting = false;
+  let pairKey = null;
+  const pairMsg = {};
 
   const stat = (value, label) => '<div class="stat"><b>' + esc(value === null || value === undefined ? "–" : value) + "</b><span>" + esc(label) + "</span></div>";
 
@@ -119,6 +134,48 @@
     }).join("");
   }
 
+  // Tailscale addresses are 100.64.0.0/10.
+  const via = (ip) => { const p = ip.split(".").map(Number); return p[0] === 100 && p[1] >= 64 && p[1] < 128 ? "over Tailscale" : "on the LAN"; };
+
+  function renderPairing() {
+    const list = (state && state.pairing) || [];
+    // A request leaves the list once Wolf has the PIN; its result stays visible for a minute.
+    for (const id of Object.keys(pairMsg)) if (Date.now() - pairMsg[id].at > 60000) delete pairMsg[id];
+    const ids = new Set(list.map((r) => r.id));
+    const done = Object.entries(pairMsg).filter(([id]) => !ids.has(id));
+    // Rebuild only when something changes, so a half-typed PIN keeps its focus.
+    const key = list.map((r) => r.id).join(",") + "|" + JSON.stringify(pairMsg);
+    if (key === pairKey) return;
+    pairKey = key;
+    // Shown only while a device waits or a result is fresh, so it sits at the top without clutter.
+    $("pairing").hidden = !list.length && !done.length;
+    const results = done.map(([, m]) => '<div class="notice ' + (m.ok ? "good" : "bad") + '"><span>' + esc(m.ip) + ": " + esc(m.text) + "</span></div>").join("");
+    $("pairs").innerHTML = results + list.map((r) => {
+      const m = pairMsg[r.id];
+      return '<div class="pair"><div><h3 class="mono">' + esc(r.client_ip) + '</h3><div class="d">' + esc(via(r.client_ip)) + "</div></div>" +
+        '<form data-pair="' + esc(r.id) + '"><input name="pin" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,8}" maxlength="8" required aria-label="PIN for ' + esc(r.client_ip) + '" placeholder="PIN"><button class="primary">Pair</button></form>' +
+        (m ? '<div class="msg ' + (m.ok ? "good" : "bad") + '">' + esc(m.text) + "</div>" : "") + "</div>";
+    }).join("");
+  }
+
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest("form[data-pair]");
+    if (!form) return;
+    event.preventDefault();
+    const id = form.dataset.pair;
+    const ip = ((state.pairing || []).find((r) => r.id === id) || {}).client_ip || "Device";
+    form.querySelector("button").disabled = true;
+    try {
+      const res = await fetch("api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, pin: form.pin.value.trim() }) });
+      const body = await res.json();
+      pairMsg[id] = { ip, at: Date.now(), ok: res.ok, text: body.message || body.error || (res.ok ? "PIN sent." : "Pairing failed.") };
+    } catch (e) {
+      pairMsg[id] = { ip, at: Date.now(), ok: false, text: "Could not reach the portal." };
+    }
+    pairKey = null;
+    await poll();
+  });
+
   document.addEventListener("click", (event) => {
     const el = event.target.closest("button");
     if (!el) return;
@@ -150,6 +207,7 @@
     }
     // Rebuilding the list while a confirmation is open would steal focus.
     if (!confirming) render(); else if (error) render();
+    renderPairing();
   }
 
   poll();

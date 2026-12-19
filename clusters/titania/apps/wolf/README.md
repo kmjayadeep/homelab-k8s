@@ -37,6 +37,12 @@ Two agent skills hold the procedures: [`operate-wolf-session`](../../../../.agen
 - Lutris's "Add Game" form can drop the Wine prefix, and umu then installs into the shared `~/Games/umu/umu-default`. Check that the entry's yml has a `prefix:` line.
 - The app containers cannot loop-mount disc images. Extract them into the downloads share first.
 
+## Pairing a new device
+
+Add the host in Moonlight (`192.168.1.184` on the LAN, `wolf` over the tailnet) and start pairing. Moonlight shows a 4-digit PIN. Open the GPU portal (`gpu.cosmos.cboxlab.com`): while Wolf is active, a "Moonlight pairing" card at the top lists each waiting device by IP, LAN or Tailscale. Type the PIN next to it and choose Pair; Moonlight then shows whether pairing worked. A wrong PIN makes Moonlight fail the pairing; start again.
+
+The `pairing` sidecar (`pairing/pair_bridge.py`) forwards only Wolf's `pair/pending` and `pair/client` API calls. It hands the portal a hash of each pair secret, never the secret, and listens on the pod IP only, behind the `wolf-pairing` ClusterIP Service and a network policy that admits only the portal. Pairings live in `config.toml` on `wolf-state`, so each device pairs once. The PIN link in Wolf's log still works as a fallback. Logs: `kubectl -n wolf logs deploy/wolf -c pairing`.
+
 ## Waking and idle switch-back
 
 [Plan 0035](../../../../plans/0035-gpu-quick-switch.md). In Moonlight, pick the offline Wolf host and choose "Wake PC". The `wolf-waker` pod in `gpu-portal` hears the magic packet for `WOLF_INTERNAL_MAC` on udp/9 (Moonlight TV on webOS and Tizen sends only there) and udp/47009 and switches the B60 to Wolf, but only away from an LLM entry. Wolf is up about a minute later. If you change `WOLF_INTERNAL_MAC`, change `WAKE_MAC` in `../gpu-portal/waker.yaml` too, and have clients fetch the host once while it is online.
