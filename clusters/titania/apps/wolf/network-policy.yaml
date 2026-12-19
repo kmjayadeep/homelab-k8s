@@ -8,7 +8,7 @@ metadata:
 spec:
   # The pod holds a privileged Docker daemon. Only the six GameStream ports are reachable, from
   # any source: Moonlight clients are on the LAN, and pairing is Wolf's own access control.
-  # Prometheus may also reach the Tailscale metrics port.
+  # Prometheus may also reach the Tailscale metrics port, and the GPU portal the pairing sidecar.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: wolf
@@ -40,3 +40,15 @@ spec:
       ports:
         - protocol: TCP
           port: 9002
+    # The GPU portal lists Moonlight pair requests and submits PINs through the pairing sidecar.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gpu-portal
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gpu-portal
+              app.kubernetes.io/instance: gpu-portal
+      ports:
+        - protocol: TCP
+          port: 8090

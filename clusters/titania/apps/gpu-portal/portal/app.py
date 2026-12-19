@@ -20,6 +20,9 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 API = os.environ.get("KUBERNETES_API", "https://kubernetes.default.svc")
 SA_DIR = os.environ.get("SA_DIR", "/var/run/secrets/kubernetes.io/serviceaccount")
 GPU_STATS_URL = os.environ.get("GPU_STATS_URL", "http://gpu-stats.gpu-portal.svc.cluster.local:9400/stats")
+# Wolf's pairing sidecar: lists Moonlight pair requests and takes the PIN (wolf/pairing/pair_bridge.py).
+PAIRING_URL = os.environ.get("PAIRING_URL", "http://wolf-pairing.wolf.svc.cluster.local:8090")
+PAIRING_CONFIG = "wolf"
 PORT = int(os.environ.get("PORT", "8080"))
 
 FLUX_API = "/apis/kustomize.toolkit.fluxcd.io/v1/namespaces/{ns}/kustomizations/{name}"
@@ -179,12 +182,51 @@ def read_state():
     }
 
 
+def pairing_requests(state):
+    """Waiting Moonlight pair requests while Wolf is up, else None (also when the sidecar is down)."""
+    if state["desired"] != PAIRING_CONFIG or state["phase"] != "ready":
+        return None
+    text = fetch_text(PAIRING_URL + "/pending")
+    try:
+        requests = json.loads(text)["requests"] if text else None
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not isinstance(requests, list):
+        return None
+    return [{"id": str(r.get("id", "")), "client_ip": str(r.get("client_ip", ""))} for r in requests if isinstance(r, dict)]
+
+
+def submit_pin(request_id, pin):
+    """Forward a PIN to the pairing sidecar. Return (http_status, message)."""
+    if not isinstance(request_id, str) or not isinstance(pin, str):
+        return 400, "Bad request."
+    body = json.dumps({"id": request_id, "pin": pin}).encode()
+    request = urllib.request.Request(PAIRING_URL + "/pair", data=body, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            payload = json.load(response)
+            status = response.status
+    except urllib.error.HTTPError as error:
+        try:
+            payload = json.load(error)
+        except ValueError:
+            payload = {}
+        status = error.code
+    except (OSError, ValueError):
+        return 502, "Wolf's pairing sidecar is not reachable."
+    message = payload.get("message") or payload.get("error") or ("Done." if status < 400 else "Pairing failed.")
+    if status < 400:
+        log.info("pairing PIN submitted")
+    return status, message
+
+
 def public_catalog():
     return [{k: c[k] for k in ("id", "name", "kind", "description", "routes", "stops")} for c in CONFIGS]
 
 
 def state_payload():
     payload = read_state()
+    payload["pairing"] = pairing_requests(payload)
     payload["configs"] = public_catalog()
     stats = fetch_text(GPU_STATS_URL)
     try:
@@ -275,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
         return bool(origin) and urllib.parse.urlparse(origin).netloc == self.headers.get("Host", "")
 
     def do_POST(self):
-        if self.path != "/api/switch":
+        if self.path not in ("/api/switch", "/api/pair"):
             self.send_body(404, b"not found\n", "text/plain")
             return
         if self.headers.get("Content-Type") != "application/json" or not self.same_origin():
@@ -285,8 +327,11 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 1024:
                 raise ValueError
-            target = json.loads(self.rfile.read(length))["config"]
-            status, message = switch_to(target)
+            body = json.loads(self.rfile.read(length))
+            if self.path == "/api/pair":
+                status, message = submit_pin(body["id"], body["pin"])
+            else:
+                status, message = switch_to(body["config"])
         except (ValueError, KeyError, TypeError):
             self.send_json(400, {"error": "Bad request."})
             return

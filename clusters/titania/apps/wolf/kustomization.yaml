@@ -22,6 +22,10 @@ configMapGenerator:
   - name: wolf-idle
     files:
       - idle/idle_watcher.py
+  # The pairing sidecar in deployment.yaml: the GPU portal approves Moonlight pair requests.
+  - name: wolf-pairing
+    files:
+      - pairing/pair_bridge.py
   # tomlkit 0.15.3 (MIT, pure Python), vendored from the PyPI wheel so the init container needs
   # no network at start. Mounted as the package directory tomlkit/.
   - name: wolf-config-tomlkit
