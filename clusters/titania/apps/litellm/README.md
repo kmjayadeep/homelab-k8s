@@ -2,7 +2,7 @@
 
 LiteLLM is the only entry point to local models. Clients (Open WebUI, OpenClaw, Pi, kagent) use `https://litellm.cosmos.cboxlab.com` or the in-cluster Service with LiteLLM keys. The inference servers in `llm-serving` have no authentication and no Ingress. No NetworkPolicy restricts them, so any in-cluster pod can still reach them directly.
 
-Public access through the Cloudflare Tunnel is prepared but not switched on: the connector may reach LiteLLM's port, and the hostname and edge rules are added by hand. See [the cloudflared README](../cloudflared/README.md#litellm).
+Public access through the Cloudflare Tunnel is live: `llm.cboxlab.com` resolves down the connector to LiteLLM's port (see [the cloudflared README](../cloudflared/README.md#litellm)), and the hostname, route and edge rules are Terraform in `../homelab-iac/cloudflare/`. The edge rule in `../homelab-iac/cloudflare/waf.tf` blocks every path except the API paths, keeping the Admin UI, keys and config off the internet unless `litellm_ui_public = true`.
 
 ## Admin UI login
 
