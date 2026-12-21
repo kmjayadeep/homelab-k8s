@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:2026.12.0
+          image: cloudflare/cloudflared:2026.12.2
           args:
             - tunnel
             - --no-autoupdate
