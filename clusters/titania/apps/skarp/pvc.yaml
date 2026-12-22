@@ -1,0 +1,15 @@
+# The task list (SQLite). Without it the task volumes stay, but nothing points at them any more.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: skarp-control
+  labels:
+    app.kubernetes.io/name: skarp-control
+    app.kubernetes.io/instance: skarp
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi

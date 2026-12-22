@@ -1,0 +1,84 @@
+# Only ingress-nginx reaches the control plane, so the Ingress login cannot be bypassed in-cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: skarp-control
+  labels:
+    app.kubernetes.io/name: skarp-control
+    app.kubernetes.io/instance: skarp
+spec:
+  podSelector:
+    matchLabels:
+      app: skarp-control
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 7420
+---
+# Task pods run whatever the agent decides to run. They accept only the control plane, and reach
+# only DNS, LiteLLM and the public internet: not the LAN, the tailnet or other in-cluster services.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: skarp-runner
+  labels:
+    app.kubernetes.io/name: skarp-runner
+    app.kubernetes.io/instance: skarp
+spec:
+  podSelector:
+    matchLabels:
+      app: skarp-runner
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: skarp-control
+      ports:
+        - protocol: TCP
+          port: 7420
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: litellm
+      ports:
+        - protocol: TCP
+          port: 4000
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+        # The pod (2001:cafe:42::/48) and service (2001:cafe:43::/48) ranges are excluded.
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - 2001:cafe:42::/48
+              - 2001:cafe:43::/48
+              - fc00::/7
+              - fe80::/10

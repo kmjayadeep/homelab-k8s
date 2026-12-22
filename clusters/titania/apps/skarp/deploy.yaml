@@ -1,0 +1,116 @@
+# Skarp control plane: serves the web client and API, and runs each task in a pod of its own.
+# Restarting it interrupts no task.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: skarp-control
+  labels:
+    app.kubernetes.io/name: skarp-control
+    app.kubernetes.io/instance: skarp
+  annotations:
+    secret.reloader.stakater.com/reload: skarp-github-app
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: skarp-control
+  template:
+    metadata:
+      labels:
+        app: skarp-control
+        app.kubernetes.io/name: skarp-control
+        app.kubernetes.io/instance: skarp
+    spec:
+      serviceAccountName: skarp-control
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: skarp-ghcr
+      containers:
+        - name: control
+          # Keep in step with SKARP_RUNNER_IMAGE below.
+          image: ghcr.io/kmjayadeep/skarp:c1cb9956a351300e00c3299fe4f354a66e208310
+          args: ["bun", "packages/control/src/main.ts"]
+          ports:
+            - name: http
+              containerPort: 7420
+              protocol: TCP
+          env:
+            - name: SKARP_DATA_DIR
+              value: /data
+            - name: SKARP_RUNNER_IMAGE
+              value: ghcr.io/kmjayadeep/skarp:c1cb9956a351300e00c3299fe4f354a66e208310
+            - name: SKARP_RUNNER_SECRET
+              value: skarp-model
+            - name: SKARP_RUNNER_TEMPLATE
+              value: /config/pod.yaml
+            # Always list the repositories: without this, every repository the App is installed on
+            # is offered. Never add homelab-k8s while the kagent App is borrowed (README).
+            - name: SKARP_REPOS
+              value: kmjayadeep/harness
+            # qwen-intel has one llama.cpp slot, so more pods would mostly wait for the model.
+            - name: SKARP_MAX_RUNNERS
+              value: "3"
+            - name: SKARP_WARM_RUNNERS
+              value: "1"
+            - name: SKARP_GITHUB_APP_ID
+              valueFrom:
+                secretKeyRef:
+                  name: skarp-github-app
+                  key: app_id
+            - name: SKARP_GITHUB_APP_KEY_FILE
+              value: /secrets/app.pem
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: github
+              mountPath: /secrets
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: skarp-control
+        - name: config
+          configMap:
+            name: skarp-runner
+        - name: github
+          secret:
+            secretName: skarp-github-app
+            items:
+              - key: app.pem
+                path: app.pem

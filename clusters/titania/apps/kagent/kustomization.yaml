@@ -9,6 +9,7 @@ resources:
   - postgres.yaml
   - ingress.yaml
   - ui-basic-auth.yaml
+  - skarp-credentials.yaml
   - grafana-mcp.yaml
   - agent-homelab-sre.yaml
   - telegram-bot.yaml

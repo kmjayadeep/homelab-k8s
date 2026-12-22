@@ -193,6 +193,9 @@ spec:
       namespace: reloader
     - kind: Kustomization
       name: "*"
+      namespace: skarp
+    - kind: Kustomization
+      name: "*"
       namespace: stirling-pdf
     - kind: Kustomization
       name: "*"

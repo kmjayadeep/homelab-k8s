@@ -1,0 +1,38 @@
+# Fields the control plane adds to every task pod. It sets the security context, volumes and
+# probes itself, and this file cannot undo them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: skarp-runner
+  labels:
+    app.kubernetes.io/name: skarp-runner
+    app.kubernetes.io/instance: skarp
+data:
+  pod.yaml: |
+    metadata:
+      labels:
+        app.kubernetes.io/name: skarp-runner
+        app.kubernetes.io/instance: skarp
+    spec:
+      imagePullSecrets:
+        - name: skarp-ghcr
+      containers:
+        - name: runner
+          # The key (SKARP_API_KEY) comes from the skarp-model Secret.
+          env:
+            - name: SKARP_BASE_URL
+              value: http://litellm.litellm.svc.cluster.local:4000/v1
+            # Local only: this alias never falls back to a paid provider.
+            - name: SKARP_MODEL
+              value: qwen-intel
+            - name: SKARP_CONTEXT_WINDOW
+              value: "131072"
+            - name: SKARP_MAX_TOKENS
+              value: "16384"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "4"
+              memory: 4Gi
