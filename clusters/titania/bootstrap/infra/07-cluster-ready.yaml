@@ -99,6 +99,8 @@ spec:
       namespace: reflector
     - name: reloader
       namespace: reloader
+    - name: skarp
+      namespace: skarp
     - name: stirling-pdf
       namespace: stirling-pdf
     - name: taskplanner

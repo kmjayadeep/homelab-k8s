@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: skarp
+  labels:
+    app.kubernetes.io/name: skarp
+    app.kubernetes.io/instance: skarp
+    # Task pods run whatever the agent runs.
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    # Task volumes live here and are not in Git; they can hold work that was never pushed.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: skarp
+  namespace: skarp
+spec:
+  path: clusters/titania/apps/skarp
+  dependsOn:
+    # Copies the borrowed Secrets here from nightshift and kagent. The pods wait for them.
+    - name: reflector
+      namespace: reflector
+    - name: longhorn
+      namespace: longhorn-system
+  interval: 15m
+  prune: true
+  wait: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: skarp-control
+      namespace: skarp

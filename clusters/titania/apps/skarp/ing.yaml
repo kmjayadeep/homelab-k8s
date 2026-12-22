@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: skarp
+  labels:
+    app.kubernetes.io/name: skarp-control
+    app.kubernetes.io/instance: skarp
+  annotations:
+    # Task output streams over SSE.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "1800"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "1800"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    # Skarp has no login of its own and runs commands for whoever reaches it.
+    # Same credentials as the kagent UI (README, "Borrowed credentials").
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: skarp-ui-basic-auth
+    nginx.ingress.kubernetes.io/auth-secret-type: auth-file
+    nginx.ingress.kubernetes.io/auth-realm: Skarp
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "*.cosmos.cboxlab.com"
+      secretName: cosmos-cboxlab-cert
+  rules:
+    - host: skarp.cosmos.cboxlab.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: skarp
+                port:
+                  name: http

@@ -35,6 +35,7 @@ spec:
         - nightshift
         - open-webui
         - otpcloud
+        - skarp
         - taskplanner
         - wallabag
       ignoreJobs: true

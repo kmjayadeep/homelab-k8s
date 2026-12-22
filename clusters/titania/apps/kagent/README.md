@@ -75,6 +75,10 @@ Generate a new private key on the App, run `../homelab-iac/vault-config/import-g
 
 Create a new token for the Grafana service account `kagent-mcp` (Viewer), import it with `../homelab-iac/vault-config/import-grafana-kagent-token.sh`, wait for the `ExternalSecret` refresh (or force-sync), and Reloader restarts `grafana-mcp`. Delete the old token in Grafana.
 
+## Credentials lent to Skarp
+
+`skarp-credentials.yaml` renders the GitHub App key and the UI login a second time for [Skarp](../skarp/README.md#borrowed-credentials), until it has its own Vault role. Rotating either one also changes Skarp's.
+
 ## Change the model
 
 To change one agent's policy, set its `spec.modelConfig` (in `agent-*.yaml`) to `sensitive` or `frontier`; the default is `local-first`. To change what a router means for everyone, edit the LiteLLM HelmRelease (`local-first`/`sensitive` entries, `router_settings.fallbacks`, `frontier` alias), see [the LiteLLM README](../litellm/README.md#routers). Pinning a raw LiteLLM name such as `qwen-intel` or `deepseek-v4-pro` in a `ModelConfig` also works. Confirm with a chat in the UI and the LiteLLM spend log for the `kagent` key, which also shows whether a call was answered locally or by the fallback.

@@ -5,6 +5,7 @@ namespace: nightshift
 
 resources:
   - ./external-secret.yaml
+  - ./skarp-credentials.yaml
   - ./pvc.yaml
   - ./deploy.yaml
   - ./svc.yaml
