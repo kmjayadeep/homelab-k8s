@@ -7,6 +7,7 @@ sends each public hostname down the tunnel; the connector dials out only.
 | Public hostname | In-cluster target |
 |---|---|
 | `binnie.cboxlab.com` | `http://binnie.binnie.svc.cluster.local:8080` |
+| `skarp.cboxlab.com` (see [Skarp](../skarp/README.md#login)) | `http://skarp.skarp.svc.cluster.local:80` |
 | `llm.cboxlab.com` (see [LiteLLM](#litellm)) | `http://litellm.litellm.svc.cluster.local:4000` |
 
 - The tunnel is remotely managed, and its routes, DNS records, WAF and
@@ -17,8 +18,8 @@ sends each public hostname down the tunnel; the connector dials out only.
 - The connector token is in Vault `services/cloudflare/tunnel-titania`
   (`token`), imported with `../homelab-iac/vault-config/import-cloudflared-tunnel-token.sh`
   (stdin only), and read through the namespaced `vault` store (role `cloudflared`).
-- `network-policy.yaml` limits egress to DNS, Binnie's port, LiteLLM's port and
-  the public internet. To publish another app, add its route in
+- `network-policy.yaml` limits egress to DNS, Binnie's port, LiteLLM's port,
+  Skarp's port and the public internet. To publish another app, add its route in
   `homelab-iac/cloudflare/tunnel.tf` **and** an egress rule for its pods and
   port here.
 - Binnie returns 404 for `/admin` on requests that came through Cloudflare;

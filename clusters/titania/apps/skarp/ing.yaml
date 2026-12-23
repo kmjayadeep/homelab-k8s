@@ -10,12 +10,7 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "1800"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "1800"
     nginx.ingress.kubernetes.io/proxy-buffering: "off"
-    # Skarp has no login of its own and runs commands for whoever reaches it.
-    # Same credentials as the kagent UI (README, "Borrowed credentials").
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: skarp-ui-basic-auth
-    nginx.ingress.kubernetes.io/auth-secret-type: auth-file
-    nginx.ingress.kubernetes.io/auth-realm: Skarp
+    # No basic auth here: Skarp has a sign-in of its own (README, "Login").
 spec:
   ingressClassName: nginx
   tls:
