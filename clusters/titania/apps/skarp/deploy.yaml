@@ -37,7 +37,7 @@ spec:
       containers:
         - name: control
           # Keep in step with SKARP_RUNNER_IMAGE below.
-          image: ghcr.io/kmjayadeep/skarp:114afd370b4056bc7cbdff8a6f63badc39617647
+          image: ghcr.io/kmjayadeep/skarp:1c9388ac3021117cb7ac564ef9c6bc61cff6dbf0
           args: ["bun", "packages/control/src/main.ts"]
           ports:
             - name: http
@@ -47,7 +47,7 @@ spec:
             - name: SKARP_DATA_DIR
               value: /data
             - name: SKARP_RUNNER_IMAGE
-              value: ghcr.io/kmjayadeep/skarp:114afd370b4056bc7cbdff8a6f63badc39617647
+              value: ghcr.io/kmjayadeep/skarp:1c9388ac3021117cb7ac564ef9c6bc61cff6dbf0
             - name: SKARP_RUNNER_SECRET
               value: skarp-model
             - name: SKARP_RUNNER_TEMPLATE
@@ -56,6 +56,9 @@ spec:
             # is offered. Never add homelab-k8s while the kagent App is borrowed (README).
             - name: SKARP_REPOS
               value: kmjayadeep/harness
+            # An open issue with this label in those repositories starts a task, once.
+            - name: SKARP_ISSUE_LABEL
+              value: skarp
             # qwen-intel has one llama.cpp slot, so more pods would mostly wait for the model.
             - name: SKARP_MAX_RUNNERS
               value: "3"
