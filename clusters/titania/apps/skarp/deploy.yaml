@@ -37,7 +37,7 @@ spec:
       containers:
         - name: control
           # Keep in step with SKARP_RUNNER_IMAGE below.
-          image: ghcr.io/kmjayadeep/skarp:39e4ec9cac0a1c493937fc2b4db529d68f0b10e3
+          image: ghcr.io/kmjayadeep/skarp:41917fac61cf7e95bc1effe9ab45edff81ef4cf2
           args: ["bun", "packages/control/src/main.ts"]
           ports:
             - name: http
@@ -47,7 +47,7 @@ spec:
             - name: SKARP_DATA_DIR
               value: /data
             - name: SKARP_RUNNER_IMAGE
-              value: ghcr.io/kmjayadeep/skarp:39e4ec9cac0a1c493937fc2b4db529d68f0b10e3
+              value: ghcr.io/kmjayadeep/skarp:41917fac61cf7e95bc1effe9ab45edff81ef4cf2
             - name: SKARP_RUNNER_SECRET
               value: skarp-model
             - name: SKARP_RUNNER_TEMPLATE
@@ -71,6 +71,10 @@ spec:
                   key: app_id
             - name: SKARP_GITHUB_APP_KEY_FILE
               value: /secrets/app.pem
+            # Who may sign in. Read at every sign-in, so a new password needs no restart. Do not add
+            # this Secret to Reloader: its hash changes on every refresh, once an hour.
+            - name: SKARP_LOGIN_FILE
+              value: /login/auth
           volumeMounts:
             - name: data
               mountPath: /data
@@ -79,6 +83,9 @@ spec:
               readOnly: true
             - name: github
               mountPath: /secrets
+              readOnly: true
+            - name: login
+              mountPath: /login
               readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
@@ -117,3 +124,6 @@ spec:
             items:
               - key: app.pem
                 path: app.pem
+        - name: login
+          secret:
+            secretName: skarp-ui-basic-auth
