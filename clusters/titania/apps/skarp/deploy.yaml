@@ -37,7 +37,7 @@ spec:
       containers:
         - name: control
           # Keep in step with SKARP_RUNNER_IMAGE below.
-          image: ghcr.io/kmjayadeep/skarp:f200407fa815f9c467abc1f8604b94688cce398f
+          image: ghcr.io/kmjayadeep/skarp:c0470730ecb13a0bda0925083c12f25d41fb35d0
           args: ["bun", "packages/control/src/main.ts"]
           ports:
             - name: http
@@ -47,7 +47,7 @@ spec:
             - name: SKARP_DATA_DIR
               value: /data
             - name: SKARP_RUNNER_IMAGE
-              value: ghcr.io/kmjayadeep/skarp:f200407fa815f9c467abc1f8604b94688cce398f
+              value: ghcr.io/kmjayadeep/skarp:c0470730ecb13a0bda0925083c12f25d41fb35d0
             - name: SKARP_RUNNER_SECRET
               value: skarp-model
             - name: SKARP_RUNNER_TEMPLATE
