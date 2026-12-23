@@ -8,7 +8,7 @@ Skarp, a remote coding agent from the private `kmjayadeep/harness` repository. A
 - `network-policy.yaml`: only ingress-nginx reaches the control plane; task pods reach DNS, LiteLLM and the public internet, not the LAN, the tailnet or other services.
 - `ing.yaml`: basic auth, because Skarp has no login of its own.
 
-The model is `qwen-intel` through LiteLLM. It has one llama.cpp slot, shared with Nightshift and kagent, so parallel tasks take turns; `SKARP_MAX_RUNNERS` is 3 for that reason.
+The default model is `qwen-intel` through LiteLLM, and a new task can pick any other chat model LiteLLM lists for the key below. Some of those are paid, or fall back to a paid provider (`local-first`). `SKARP_MODELS` in `runner-config.yaml` limits the list, for example `private,deepseek-v4-*`. `qwen-intel` has one llama.cpp slot, shared with Nightshift and kagent, so parallel tasks take turns; `SKARP_MAX_RUNNERS` is 3 for that reason.
 
 ## Update
 
