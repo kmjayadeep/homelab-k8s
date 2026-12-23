@@ -37,7 +37,7 @@ spec:
       containers:
         - name: control
           # Keep in step with SKARP_RUNNER_IMAGE below.
-          image: ghcr.io/kmjayadeep/skarp:41917fac61cf7e95bc1effe9ab45edff81ef4cf2
+          image: ghcr.io/kmjayadeep/skarp:a051faccfe3ef08f53f7beb6f03f48e0521fb6a5
           args: ["bun", "packages/control/src/main.ts"]
           ports:
             - name: http
@@ -47,15 +47,20 @@ spec:
             - name: SKARP_DATA_DIR
               value: /data
             - name: SKARP_RUNNER_IMAGE
-              value: ghcr.io/kmjayadeep/skarp:41917fac61cf7e95bc1effe9ab45edff81ef4cf2
+              value: ghcr.io/kmjayadeep/skarp:a051faccfe3ef08f53f7beb6f03f48e0521fb6a5
             - name: SKARP_RUNNER_SECRET
               value: skarp-model
             - name: SKARP_RUNNER_TEMPLATE
               value: /config/pod.yaml
-            # Always list the repositories: without this, every repository the App is installed on
-            # is offered. Never add homelab-k8s while the kagent App is borrowed (README).
+            # Every kmjayadeep repository the App is installed on, except the ones after a "!".
+            # Those stay out while the kagent App is borrowed (README).
             - name: SKARP_REPOS
-              value: kmjayadeep/harness
+              value: >-
+                kmjayadeep/*
+                !kmjayadeep/homelab-k8s
+                !kmjayadeep/homelab-docker-stacks
+                !kmjayadeep/docker-images
+                !kmjayadeep/homelab-iac
             # An open issue with this label in those repositories starts a task, once.
             - name: SKARP_ISSUE_LABEL
               value: skarp
