@@ -36,8 +36,11 @@ Skarp has no Vault role yet, so it uses credentials other apps already have. Ext
 This is a temporary exception to "authorized to each consumer separately" in [ADR 0001](../../../../adrs/0001-vault-external-secrets.md). What it means meanwhile:
 
 - An agent can read the LiteLLM key in its pod. It is in the server's environment and, for the benchmark, in a file. Skarp's calls are counted as Nightshift's, and revoking that key stops both.
-- The GitHub App must be installed on each repository in `SKARP_REPOS`. Task pods never see its private key, only an hourly token for their own repository. That token can write contents and pull requests and read issues and CI results, whatever else the App may do; the agent uses it through `git` and `gh`. It can push to `main` where no ruleset forbids it. Installing it on a repository also lets the kagent agents read it and open pull requests there.
-- **Never add `homelab-k8s` to `SKARP_REPOS` while the App is borrowed.** The merge bot trusts review comments written by this App ([ADR 0007](../../../../adrs/0007-policy-gated-merges.md)), so an agent holding its token could approve a merge that deploys here.
+- Skarp offers every `kmjayadeep` repository the GitHub App is installed on, except those left out with `!` in `SKARP_REPOS`. Installing the App on another repository adds it within a minute or so. Task pods never see its private key, only an hourly token for their own repository. That token can write contents and pull requests and read issues and CI results, whatever else the App may do; the agent uses it through `git` and `gh`. It can push to `main` where no ruleset forbids it. Installing it on a repository also lets the kagent agents read it and open pull requests there.
+- **Keep these left out of `SKARP_REPOS` while the App is borrowed:**
+  - `homelab-k8s`, `homelab-docker-stacks` and `docker-images`, the merge bot's `GITHUB_REPOS`. The bot trusts review comments written by this App ([ADR 0007](../../../../adrs/0007-policy-gated-merges.md)), so an agent holding its token could approve a merge, and in the first that deploys here. A repository added to `GITHUB_REPOS` must be left out here too.
+  - `homelab-iac`, which has a self-hosted Actions runner on the home network (`apps/actions-runner-deployments`), as `homelab-docker-stacks` does. A branch an agent pushes could run there.
+- An open issue labelled `skarp` in any offered repository starts a task. Labelling needs triage rights, but in a public repository anyone can comment, and the agent reads the comments.
 - Nightshift's GitHub token is deliberately not used: it is a fixed token for several repositories, and task pods would see it.
 
 To end the exception:
