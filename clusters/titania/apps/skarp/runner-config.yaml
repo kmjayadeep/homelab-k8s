@@ -22,7 +22,7 @@ data:
           env:
             - name: SKARP_BASE_URL
               value: http://litellm.litellm.svc.cluster.local:4000/v1
-            # Local only: this alias never falls back to a paid provider.
+            # The default. Local only: this alias never falls back to a paid provider.
             - name: SKARP_MODEL
               value: qwen-intel
             - name: SKARP_CONTEXT_WINDOW
