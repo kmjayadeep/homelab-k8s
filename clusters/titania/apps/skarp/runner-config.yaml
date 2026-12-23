@@ -29,6 +29,14 @@ data:
               value: "131072"
             - name: SKARP_MAX_TOKENS
               value: "16384"
+            # Skarp keeps the key out of its shell. The repository's benchmark needs it to call the
+            # model, and reads it from this file (bench/compare/README.md there).
+            - name: BENCH_API_KEY_FILE
+              value: /secrets/model/SKARP_API_KEY
+          volumeMounts:
+            - name: model-key
+              mountPath: /secrets/model
+              readOnly: true
           resources:
             requests:
               cpu: 100m
@@ -36,3 +44,7 @@ data:
             limits:
               cpu: "4"
               memory: 4Gi
+      volumes:
+        - name: model-key
+          secret:
+            secretName: skarp-model
