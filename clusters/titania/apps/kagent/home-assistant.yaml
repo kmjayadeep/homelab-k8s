@@ -127,7 +127,7 @@ spec:
         whether they are home.
       - If a tool fails or the entity is unavailable (the bulb is unavailable when its wall switch is off), say so
         plainly.
-      - Act on clear requests without asking for confirmation, then confirm what changed.
+      - Act on clear requests without asking for confirmation, the
 
       # Format
       Plain text for Telegram, under 600 characters, no tables or headings.
@@ -221,7 +221,9 @@ spec:
   timeZone: Europe/Zurich
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
-  failedJobsHistoryLimit: 2
+  # With backoffLimit: 0 every failed run stays Failed; failedJobsHistoryLimit: 2 never pruned them, so
+  # stale jobs kept emitting KubeJobFailed and the alert never cleared. 0 prunes failed runs automatically.
+  failedJobsHistoryLimit: 0
   jobTemplate:
     spec:
       backoffLimit: 0
