@@ -4,7 +4,14 @@ kind: Kustomization
 namespace: kube-system
 
 resources:
-- github.com/kmjayadeep/local-path-provisioner/deploy?ref=master
+  # Vendored upstream base (github.com/kmjayadeep/local-path-provisioner/deploy?ref=master).
+  # The remote base required kustomize-controller to run `git fetch` on every reconcile, which
+  # failed intermittently with "RPC failed; curl 92 HTTP/2 stream 5 reset by server ... early EOF"
+  # (github.com HTTPS egress flakiness), causing BuildFailed even though the SSH flux-system
+  # repository was Ready and the Deployment stayed 1/1. Vendoring removes the git fetch so no
+  # network is needed on reconcile. Kept upstream's own kustomization (with its image patch) so
+  # the deployed image is unchanged.
+  - deploy/
 
 patches:
   # Add annotations to set this as default storage class
