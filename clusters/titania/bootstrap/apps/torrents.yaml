@@ -12,11 +12,18 @@ spec:
   path: clusters/titania/apps/torrents
   interval: 15m
   prune: true
-  wait: true
-  # 4m, not 2m: the health-check timeout equals spec.timeout. One slow
-  # ghcr.io image scan (the ImageRepositories are health-checked through
-  # wait: true) was enough to fail the whole Kustomization at 2m while every
-  # Deployment in the namespace stayed 1/1 Ready.
+  # wait: false: with wait: true Flux waits for EVERY resource in the Kustomization's inventory to
+  # be healthy, regardless of healthChecks. That includes the ImageRepositories for
+  # sonarr/lidarr/seerr/radarr, which scan ghcr.io and are intermittently unreachable from the
+  # cluster ("context deadline exceeded" / "i/o timeout"), so a single failed scan flips the
+  # Kustomization to Ready=False ("timeout waiting for: ImageRepository/... status 'InProgress'")
+  # while every app Deployment stays 1/1 Running (2026-11-01, 2026-11-18, 2026-12-29). The
+  # Deployment healthChecks below carry the real readiness signal; the ImageRepositories are
+  # image-reflector bookkeeping and should not gate Kustomization health. Same fix as taskplanner
+  # (PR #776).
+  wait: false
+  # 4m, not 2m: the health-check timeout equals spec.timeout. With wait: false the ImageRepository
+  # scans no longer gate this Kustomization, but a slow real Deployment still gets the full 4m.
   timeout: 4m
   sourceRef:
     kind: GitRepository
