@@ -17,13 +17,14 @@ spec:
       namespace: reloader
   interval: 15m
   prune: true
-  wait: true
-  # 5m, not 2m: the health-check timeout equals spec.timeout, and with
-  # wait: true the ImageRepository (ghcr.io scan) counts as part of the health
-  # check. On 2026-11-18 slow cluster egress to ghcr.io left it InProgress and
-  # the reconcile failed at exactly 2m while Deployment/taskplanner stayed
-  # 1/1 Running. 5m covers one ImageRepository interval (5m) so a single slow
-  # scan no longer fails the whole Kustomization.
+  wait: false
+  # 5m, not 2m: the health-check timeout equals spec.timeout. With wait: true the ImageRepository
+  # (ghcr.io scan) counts as part of the health check, so a slow ghcr.io scan left it InProgress for
+  # the full timeout and failed the whole Kustomization even though Deployment/taskplanner stayed
+  # 1/1 Running (seen 2026-11-01, 11-04, 11-05, 11-18, and again 2026-12-29 04:19Z). wait: false makes
+  # Flux evaluate only the explicit healthChecks (Deployment/taskplanner) and skip waiting on the
+  # image.toolkit objects, which the healthChecks list does not include anyway. The ghcr.io egress
+  # failure is outside the cluster and self-heals.
   timeout: 5m
   sourceRef:
     kind: GitRepository
