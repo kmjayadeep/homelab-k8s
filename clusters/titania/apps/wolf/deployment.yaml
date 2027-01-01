@@ -44,7 +44,7 @@ spec:
         # before Wolf starts; a missing config.toml is left for Wolf to create. A non-zero exit
         # (unparsable file, invalid seed) leaves config.toml untouched and keeps Wolf from starting.
         - name: wolf-config
-          image: python:3.15.3-alpine@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7
+          image: python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
           command: ["python3", "/opt/wolf-config/merge.py", "/etc/wolf/cfg/config.toml", "/opt/wolf-config/apps.toml"]
           env:
             - name: PYTHONPATH
@@ -83,7 +83,7 @@ spec:
         # k3s has none. This native sidecar is a Docker daemon private to the pod: it lives in the
         # pod network namespace, so its bridge and iptables rules never touch the node's.
         - name: dind
-          image: docker:29.10.2-dind@sha256:ea4198646b458d9ba65d6d44df09d10552b16f0daf72d19444efbaa0f1c5728e
+          image: docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
           restartPolicy: Always
           # Naming "dockerd" explicitly matters: with no arguments the image entrypoint also opens
           # the Docker API on TCP 2375/2376. The socket below is the only listener.
@@ -319,7 +319,7 @@ spec:
         # and nothing downloading. It shares only the pod network namespace; unlike wolf and dind
         # it is unprivileged and mounts nothing of Wolf's.
         - name: idle-watcher
-          image: python:3.15.3-alpine@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7
+          image: python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
           command: ["python3", "/opt/wolf-idle/idle_watcher.py"]
           env:
             - name: PYTHONDONTWRITEBYTECODE
@@ -379,7 +379,7 @@ spec:
         # API socket is root-owned 0755 (connecting needs write); every capability is dropped.
         # No readiness probe: a failing one would take the pod out of the Moonlight Service.
         - name: pairing
-          image: python:3.15.3-alpine@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7
+          image: python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
           command: ["python3", "/opt/wolf-pairing/pair_bridge.py"]
           env:
             - name: PYTHONDONTWRITEBYTECODE
