@@ -9,6 +9,7 @@ spec:
     rules:
     - alert: ResticBackupFailing
       expr: time() -  max by(repo) (restic_repo_last_snapshot) > 60*60*48
+      for: 1h
       annotations:
         description: Restic backup for repo {{$labels.repo}} has no snapshots taken in the past 48h
         summary: No restic snapshots taken in the past 48 hours
